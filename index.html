@@ -198,9 +198,9 @@
     </div>
 
     <div class="chips" id="styleChips">
-      <span class="chip active" data-style="all">全部</span>
+      <span class="chip" data-style="all">全部</span>
       <span class="chip" data-style="outline">空心線條</span>
-      <span class="chip" data-style="solid">實心填滿</span>
+      <span class="chip active" data-style="solid">實心填滿</span>
       <span class="chip" data-style="color">彩色</span>
       <span class="chip" data-style="3d">3D／插畫</span>
       <select class="src" id="source" title="指定圖示庫來源">
@@ -234,6 +234,18 @@
 
     <div class="suggest" id="suggest">
       <small>熱門：</small>
+    </div>
+
+    <div class="suggest" id="suggestPM" style="margin-top:-8px">
+      <small>專案管理：</small>
+    </div>
+
+    <div class="suggest" id="suggestAI" style="margin-top:-8px">
+      <small>AI・數據：</small>
+    </div>
+
+    <div class="suggest" id="suggestBiz" style="margin-top:-8px">
+      <small>商務・金融・資安：</small>
     </div>
 
     <div id="batchBar" class="panel hide" style="padding:11px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -423,6 +435,57 @@ Object.assign(CN, {
   // 檔案類型
   'pdf':'file-text','word':'file-text','excel':'file-spreadsheet','ppt':'presentation','圖檔':'file-image','影音檔':'file-video','音檔':'file-audio','壓縮檔':'file-archive','程式碼檔':'file-code','資料夾開':'folder-open','新資料夾':'folder-plus','雲端硬碟':'hard-drive','文件夾':'folder'
 });
+Object.assign(CN, {
+  // ── 專案經理／系統／UI 專業圖示 ──
+  // 系統 / 帳號 / 登入登出
+  '系統':'system','系統設定':'settings','後台':'admin','管理':'admin','控制台':'dashboard','主控台':'terminal',
+  '登入':'login','快速登入':'login','登出':'logout','登出系統':'logout','註冊':'user-plus','切換帳號':'user-switch',
+  '密碼':'key-round','變更密碼':'key-round','驗證':'badge-check','身分驗證':'shield-check','二次驗證':'shield-check','驗證碼':'shield-check',
+  '權限':'shield-check','角色':'user-cog','帳戶':'user','帳號管理':'user-cog','個人設定':'user-cog','個人資料':'id-card','名片檔':'contact-round','偏好設定':'sliders-horizontal',
+  '選擇':'select','勾選':'square-check','取消選擇':'square','全選':'check-square','單選':'circle-dot','複選':'list-checks','下拉選單':'chevron-down','切換':'toggle-right',
+  // 專案管理
+  '專案':'project','專案管理':'kanban','子專案':'folder-tree','里程':'milestone','看板':'kanban','甘特圖':'gantt-chart','時間軸':'git-commit-horizontal',
+  '任務':'list-todo','待辦':'list-todo','待辦事項':'list-todo','子任務':'list-tree','指派':'user-check','認領':'hand','優先級':'flag','標記完成':'circle-check',
+  '需求':'clipboard-list','規格':'file-code-2','範疇':'scan','風險':'alert-triangle','議題':'circle-alert','阻礙':'octagon-alert','相依':'git-fork',
+  '進度':'loader-circle','進度追蹤':'gauge','儀表板':'dashboard','儀表':'gauge','統計':'bar-chart','數據':'chart-no-axes-combined','監控':'activity','報告':'file-bar-chart','週報':'calendar-days','日報':'calendar-check',
+  // 流程 / 審核 / 交付
+  '流程':'workflow','流程圖':'workflow','審核':'file-check','審批':'stamp','核准':'circle-check','通過':'circle-check','駁回':'circle-x','退回':'undo-2','簽核':'file-signature','蓋章':'stamp',
+  '交付':'package-check','驗收':'clipboard-check','上線':'rocket','部署':'rocket-launch','版本':'git-branch','版本控制':'git-merge','發布':'megaphone','更新':'refresh-cw','回滾':'history',
+  '時程':'calendar-clock','排程':'calendar-clock','期限':'alarm-clock','截止':'calendar-x','提醒':'bell-ring','工時':'timer','日程':'calendar-range',
+  // 協作 / 支援 / 維運
+  '協作':'users','會議室':'presentation','討論':'messages-square','附註':'sticky-note','標籤管理':'tags','附加檔案':'paperclip',
+  '維護':'wrench','維運':'server-cog','支援':'headset','客服':'headset','工單':'ticket','稽核':'clipboard-check','日誌':'scroll-text','紀錄':'history','錯誤回報':'bug',
+  '匯出':'file-output','匯入':'file-input','提交':'send','送出':'send','同步狀態':'refresh-cw','備份還原':'database-backup','儀表資訊':'monitor-dot'
+});
+Object.assign(CN, {
+  // ── AI／智慧 ──
+  'ai':'brain','人工智慧':'brain','機器學習':'brain-circuit','深度學習':'brain-circuit','神經網路':'brain-circuit',
+  '智慧':'sparkles','智能':'sparkles','演算法':'binary','模型':'box','生成式':'sparkles','生成':'wand-sparkles',
+  '提示詞':'message-square-text','自然語言':'languages','語音辨識':'mic','影像辨識':'scan-eye','人臉辨識':'scan-face',
+  '預測':'trending-up','推薦':'sparkles','聊天機器人':'bot','對話機器人':'bot','智慧助理':'bot','自動化':'workflow','自動':'zap','資料標註':'highlighter',
+  // ── 數據／分析 ──
+  '數據':'bar-chart','資料':'database','資料分析':'line-chart','大數據':'database','數據分析':'chart-line',
+  '視覺化':'chart-scatter','指標':'gauge','關鍵指標':'target','成效':'target','轉換率':'percent',
+  '成長':'trending-up','下降':'trending-down','佔比':'pie-chart','分布':'chart-scatter','趨勢分析':'trending-up',
+  '明細':'table-2','匯總':'sigma','洞察':'lightbulb','分析報告':'file-bar-chart','資料表':'table','即時數據':'activity','監測':'radar',
+  // ── 商務／金融（基金投資）──
+  '商務':'briefcase','業務':'briefcase','基金':'pie-chart','理財':'piggy-bank','資產':'coins','資產配置':'pie-chart',
+  '投資組合':'pie-chart','報酬':'trending-up','收益':'trending-up','績效':'bar-chart','配息':'coins','債券':'scroll',
+  '財富':'gem','帳戶餘額':'wallet','餘額':'wallet','交易紀錄':'receipt-text','對帳':'file-check','稅務':'percent',
+  '匯款':'banknote','轉帳':'banknote','定期定額':'calendar-sync','複利':'trending-up','市場':'store','客戶':'user-round',
+  '會員':'user-round','客群':'users-round','報價':'tag','成本':'coins','營收':'trending-up','利潤':'banknote','財報':'file-spreadsheet','資金':'banknote',
+  // ── 資安／合規 ──
+  '資安':'shield-alert','資訊安全':'shield-check','防護':'shield','防火牆':'shield','病毒':'shield-x','惡意程式':'shield-x',
+  '加密':'lock-keyhole','解密':'lock-keyhole-open','隱私':'eye-off','個資':'user-lock','合規':'scale','法規':'gavel',
+  '法律':'gavel','法遵':'gavel','稽核紀錄':'clipboard-check','風控':'shield-alert','認證':'badge-check','憑證':'badge-check',
+  '漏洞':'shield-x','資料保護':'shield-check','存取控制':'lock','防詐':'shield-alert',
+  // ── 系統架構／技術／整合 ──
+  '架構':'network','系統架構':'network','組織架構':'network','階層':'network','整合':'blocks','串接':'plug',
+  '外掛':'puzzle','擴充':'puzzle','套件':'package','模組':'box','容器':'container','微服務':'boxes','節點':'circle-dot',
+  '網路':'wifi','效能':'gauge','效能監控':'activity','快取':'zap','程式開發':'code-xml','測試':'flask-conical',
+  '除錯':'bug','發佈':'rocket','環境':'server','雲端服務':'cloud','伺服器維運':'server-cog',
+  '交換':'arrow-left-right','轉換':'repeat','雙向同步':'refresh-cw','精準':'crosshair','目標達成':'flag-triangle-right'
+});
 const HOT = ['地球','愛心','設定','搜尋','相機','使用者','下載','日曆','購物車','星星','火箭','咖啡','狐狸','聖誕','獎盃','雨傘'];
 
 /* ---------- 風格判斷 ---------- */
@@ -452,7 +515,7 @@ function classify(full){
 
 /* ---------- 狀態 ---------- */
 let allIcons = [];          // 本次搜尋全部結果 full id
-let curStyle = 'all';
+let curStyle = 'solid';     // 預設「實心填滿」（簡報專業風；顏色仍可自由更換）
 let curSource = 'all';      // 指定圖示庫前綴，'all' = 全部
 let selected = null;        // full id
 let originalSVG = '';       // 選取圖示的原始 SVG 文字
@@ -577,6 +640,16 @@ $('#source').addEventListener('change',e=>{
 /* 熱門關鍵字 */
 HOT.forEach(w=>{ const b=document.createElement('button'); b.textContent=w;
   b.onclick=()=>{ $('#q').value=w; doSearch(w); }; $('#suggest').appendChild(b); });
+
+/* 主題快捷列 */
+function fillSuggest(sel, words){
+  const box=$(sel);
+  words.forEach(w=>{ const b=document.createElement('button'); b.textContent=w;
+    b.onclick=()=>{ $('#q').value=w; doSearch(w); }; box.appendChild(b); });
+}
+fillSuggest('#suggestPM', ['系統','設定','快速登入','登出','選擇','專案','任務','儀表板','甘特圖','看板','流程','審核','權限','角色','版本','報告','提醒','日誌']);
+fillSuggest('#suggestAI', ['人工智慧','機器學習','演算法','模型','自動化','預測','洞察','數據分析','視覺化','指標','趨勢分析','監測','即時數據']);
+fillSuggest('#suggestBiz', ['基金','投資組合','績效','報酬','資產配置','市場','客戶','營收','資安','合規','加密','認證','風控','架構','整合','效能']);
 
 /* ---------- 選取圖示 → 載入原始 SVG ---------- */
 async function selectIcon(full){
@@ -870,7 +943,7 @@ $('#paletteModal').addEventListener('click',e=>{ if(e.target.id==='paletteModal'
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#paletteModal').classList.add('hide'); });
 
 /* ---------- 記住上次設定（localStorage）---------- */
-const LS='iconStudio:v1';
+const LS='iconStudio:v2';
 function saveSettings(){
   try{ localStorage.setItem(LS, JSON.stringify({
     color:$('#color').value, stroke:$('#stroke').value, pad:$('#pad').value,
