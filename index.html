@@ -342,6 +342,10 @@
       <button class="btn primary" id="dlPng" disabled><iconify-icon icon="lucide:download"></iconify-icon> 下載 PNG</button>
       <button class="btn" id="dlJpg" disabled><iconify-icon icon="lucide:download"></iconify-icon> 下載 JPG</button>
     </div>
+    <div class="dl hide" id="dlAnimRow">
+      <button class="btn" id="dlSvgAnim"><iconify-icon icon="lucide:download"></iconify-icon> 下載動畫 SVG</button>
+    </div>
+    <div class="note hide" id="animNote">此為動畫圖示：PNG／JPG 會輸出動畫結束後的畫面；動畫 SVG 保留動態（僅瀏覽器與網頁會播放）。</div>
     <div class="note" id="selName"></div>
   </div>
 </div>
@@ -669,15 +673,38 @@ async function selectIcon(full){
   $('#colorNote').classList.toggle('hide', isMono);
   $('#stroke').disabled = !isStroke;
   $('#dlPng').disabled=false; $('#dlJpg').disabled=false;
+  const animated=isAnimated(originalSVG);
+  $('#dlAnimRow').classList.toggle('hide',!animated);
+  $('#animNote').classList.toggle('hide',!animated);
   updatePreview();
 }
 
 /* ---------- 建立處理後的 SVG（任意 svg 字串皆可，依自身特性套用設定）---------- */
-function makeSVG(svgStr, forExport, size){
+function isAnimated(svgStr){ return /<(animate|animateTransform|animateMotion|set)\b/.test(svgStr); }
+
+/* 動畫圖示轉靜態：把每個動畫的「結束值」寫回屬性，再移除動畫節點（否則匯出會停在第 0 秒、圖形全隱形） */
+function freezeAnimations(doc){
+  const nodes=[...doc.querySelectorAll('animate,animateTransform,set')];
+  nodes.forEach(a=>{
+    const parent=a.parentNode, name=a.getAttribute('attributeName');
+    if(parent && name){
+      let v=a.getAttribute('to');
+      if(v==null){ const vals=(a.getAttribute('values')||'').split(';').map(s=>s.trim()).filter(Boolean); if(vals.length) v=vals[vals.length-1]; }
+      if(v!=null){
+        if(a.tagName==='animateTransform') parent.setAttribute('transform',`${a.getAttribute('type')||'translate'}(${v})`);
+        else parent.setAttribute(name,v);
+      }
+    }
+    a.remove();
+  });
+}
+
+function makeSVG(svgStr, forExport, size, keepAnim){
   const mono = svgStr.includes('currentColor');
   const stroke = /stroke="(?!none)/.test(svgStr) || (/fill="none"/.test(svgStr) && /stroke=/.test(svgStr));
   const doc=new DOMParser().parseFromString(svgStr,'image/svg+xml');
   const svg=doc.documentElement;
+  if(forExport && !keepAnim) freezeAnimations(doc);
   if(!svg.getAttribute('viewBox')){
     const w=svg.getAttribute('width')||24,h=svg.getAttribute('height')||24;
     svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
@@ -783,6 +810,11 @@ async function exportImage(format){
 }
 $('#dlPng').addEventListener('click',()=>exportImage('png'));
 $('#dlJpg').addEventListener('click',()=>exportImage('jpg'));
+$('#dlSvgAnim').addEventListener('click',()=>{
+  if(!selected||!originalSVG)return;
+  const svg=makeSVG(originalSVG,true,outSize,true);
+  saveBlob(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}),`${selected.replace(':','-')}-animated.svg`);
+});
 
 /* ---------- 自訂尺寸 ---------- */
 $('#customSize').addEventListener('input',e=>{
