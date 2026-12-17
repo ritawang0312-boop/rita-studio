@@ -2,6 +2,8 @@
 
 框選螢幕上的文字，自動擷取內容並翻譯（Google 翻譯，需連網）。
 
+**線上版（免安裝）**：https://ritawang0312-boop.github.io/rita-studio/screenshot-translate/ ，原始碼在上一層的 screenshot-translate/index.html。
+
 | | Windows | Mac |
 |---|---|---|
 | 程式 | `截圖翻譯.pyw` | `Mac版/screen_translate_mac.py` |

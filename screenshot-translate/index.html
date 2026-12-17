@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>截圖翻譯</title>
+<meta name="description" content="框選螢幕或圖片上的文字，在瀏覽器內辨識並翻譯。圖片不會上傳，只有辨識出的文字會送去翻譯。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b6cff'/%3E%3Cstop offset='1' stop-color='%23b052f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 26v-8h8M46 26v-8h-8M18 38v8h8M46 38v8h-8' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg1:#f5f7ff; --bg2:#fbf7ff; --ink:#151a33; --sub:#5d6178; --hint:#a0a3b8;
+  --accent:#5b4ff0; --line:#eae8f8; --card:#ffffff; --card2:#faf9ff; --shadow:0 8px 30px rgba(91,79,240,.10);
+  --g1:#3b6cff; --g2:#7c5cff; --g3:#b052f6; --ok:#1f9d6b; --warn:#c2410c;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg1:#0e0f1f; --bg2:#14122a; --ink:#eceefb; --sub:#a9adc8; --hint:#6d718c;
+    --accent:#8b82ff; --line:#2a2b48; --card:#1a1b32; --card2:#202139; --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg1:#0e0f1f; --bg2:#14122a; --ink:#eceefb; --sub:#a9adc8; --hint:#6d718c;
+  --accent:#8b82ff; --line:#2a2b48; --card:#1a1b32; --card2:#202139; --shadow:0 8px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  min-height:100vh; color:var(--ink); background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;
+  font:15px/1.6 "PingFang TC","Microsoft JhengHei UI","Noto Sans TC",system-ui,sans-serif;
+}
+.wrap{max-width:1040px; margin:0 auto; padding:28px 16px 48px}
+header{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px}
+.eyebrow{font-size:11px; letter-spacing:.2em; color:var(--hint); font-weight:700}
+h1{margin:2px 0 0; font-size:34px; line-height:1.15; font-weight:800;
+  background:linear-gradient(90deg,var(--g1),var(--g2),var(--g3)); -webkit-background-clip:text; background-clip:text; color:transparent}
+.sub{color:var(--sub); margin:6px 0 0; font-size:14px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow)}
+.actions{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px}
+.act{display:flex; align-items:center; gap:12px; padding:14px 16px; text-align:left; cursor:pointer; color:var(--ink); font:inherit; width:100%}
+.act:hover{border-color:var(--accent)}
+.act:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.act .ic{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; flex:none; font-size:20px}
+.act:nth-child(1) .ic{background:#e6edff} .act:nth-child(2) .ic{background:#efe8ff} .act:nth-child(3) .ic{background:#fbe8ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .act .ic{background:#2a2b48}}
+:root[data-theme="dark"] .act .ic{background:#2a2b48 !important}
+.act b{display:block; font-size:15px} .act small{color:var(--sub); font-size:12.5px}
+.act[disabled]{opacity:.45; cursor:not-allowed}
+#stageCard{display:none; padding:14px; margin-bottom:16px}
+.stagebar{display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px}
+.stagebar span{color:var(--sub); font-size:13px}
+.stage{position:relative; display:block; width:100%; max-height:62vh; overflow:auto; border-radius:12px; background:var(--card2); border:1px solid var(--line); touch-action:none; user-select:none}
+.stage .inner{position:relative; width:100%; cursor:crosshair; line-height:0}
+.stage canvas{width:100%; height:auto; display:block}
+.sel{position:absolute; border:2px solid var(--accent); background:rgba(91,79,240,.15); box-shadow:0 0 0 9999px rgba(10,10,30,.35); display:none; pointer-events:none}
+.btn{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:10px; padding:7px 14px; font:inherit; font-size:13.5px; cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:linear-gradient(90deg,var(--g1),var(--g3)); color:#fff; border-color:transparent}
+.panes{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.pane{padding:14px 16px 12px; display:flex; flex-direction:column; min-height:260px}
+.panehead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap}
+.cap{font-size:11px; letter-spacing:.16em; font-weight:700; color:var(--hint)}
+select{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:10px; padding:6px 10px; font:inherit; font-size:13.5px}
+textarea,.out{flex:1; width:100%; min-height:170px; border:0; background:transparent; color:var(--ink); font:inherit; font-size:16px; line-height:1.7; resize:vertical; padding:2px}
+textarea:focus{outline:none}
+.out{white-space:pre-wrap; overflow:auto; word-break:break-word}
+.out.empty{color:var(--hint)}
+.panefoot{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; color:var(--hint); font-size:12.5px}
+.mid{display:flex; align-items:center; justify-content:center; gap:10px; margin:12px 0; flex-wrap:wrap; font-size:13.5px; color:var(--sub)}
+.mid label{display:inline-flex; align-items:center; gap:6px; cursor:pointer}
+.status{margin-top:14px; padding:10px 14px; border-radius:12px; font-size:13.5px; color:var(--sub); background:var(--card); border:1px solid var(--line); display:flex; gap:8px; align-items:center; min-height:42px}
+.status.err{color:var(--warn)} .status.ok{color:var(--ok)}
+.bar{height:4px; border-radius:4px; background:var(--line); overflow:hidden; margin-top:8px; display:none}
+.bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--g1),var(--g3)); transition:width .2s}
+.drop{outline:3px dashed var(--accent); outline-offset:-8px}
+footer{margin-top:22px; color:var(--hint); font-size:12.5px; line-height:1.7}
+footer a{color:var(--accent)}
+@media (max-width:760px){.actions{grid-template-columns:1fr}.panes{grid-template-columns:1fr} h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">SCREENSHOT TRANSLATE</div>
+      <h1>截圖翻譯</h1>
+      <p class="sub">框選螢幕或圖片上的文字，自動辨識並翻譯。</p>
+    </div>
+    <button class="btn" id="themeBtn" type="button" aria-label="切換深淺色">🌓 深淺色</button>
+  </header>
+
+  <section class="actions" aria-label="取得圖片">
+    <button class="card act" id="capBtn" type="button"><span class="ic">🖥️</span><span><b>截取螢幕</b><small>選一個視窗或整個螢幕，再框選文字</small></span></button>
+    <button class="card act" id="pasteBtn" type="button"><span class="ic">📋</span><span><b>貼上圖片</b><small>Ctrl／⌘ + V，或把圖片拖進來</small></span></button>
+    <button class="card act" id="openBtn" type="button"><span class="ic">🖼️</span><span><b>開啟圖片</b><small>選擇 PNG、JPG、WebP 檔案</small></span></button>
+  </section>
+  <input type="file" id="file" accept="image/*" hidden>
+
+  <section class="card" id="stageCard" aria-label="框選範圍">
+    <div class="stagebar">
+      <span id="stageHint">在圖片上拖曳，框出要辨識的文字（放開滑鼠就會辨識）</span>
+      <span><button class="btn" id="wholeBtn" type="button">辨識整張</button> <button class="btn" id="closeBtn" type="button">關閉圖片</button></span>
+    </div>
+    <div class="stage" id="stage"><div class="inner" id="inner"><canvas id="view"></canvas><div class="sel" id="sel"></div></div></div>
+  </section>
+
+  <div class="mid">
+    <span>辨識語言</span>
+    <select id="ocrLang" aria-label="辨識語言">
+      <option value="chi_tra+eng">繁體中文＋英文</option>
+      <option value="eng">英文</option>
+      <option value="chi_sim+eng">簡體中文＋英文</option>
+      <option value="jpn+eng">日文＋英文</option>
+      <option value="kor+eng">韓文＋英文</option>
+    </select>
+    <label><input type="checkbox" id="merge" checked> 合併換行</label>
+    <label><input type="checkbox" id="auto" checked> 辨識後自動翻譯</label>
+  </div>
+
+  <section class="panes">
+    <div class="card pane">
+      <div class="panehead"><span class="cap">原文（可修改）</span>
+        <span><button class="btn" id="clearBtn" type="button">清除</button> <button class="btn" id="copySrc" type="button">複製</button></span></div>
+      <textarea id="src" placeholder="辨識出的文字會出現在這裡；也可以直接輸入文字" aria-label="原文"></textarea>
+      <div class="panefoot"><span id="srcInfo">偵測語言：—</span><span id="srcCount">0 字</span></div>
+    </div>
+    <div class="card pane">
+      <div class="panehead"><span class="cap">翻譯</span>
+        <span><select id="dst" aria-label="翻成">
+          <option value="zh-TW">翻成 繁體中文</option>
+          <option value="en">翻成 English</option>
+          <option value="ja">翻成 日本語</option>
+          <option value="ko">翻成 한국어</option>
+          <option value="zh-CN">翻成 简体中文</option>
+        </select> <button class="btn" id="copyDst" type="button">複製</button></span></div>
+      <div class="out empty" id="out" aria-live="polite">翻譯結果會出現在這裡</div>
+      <div class="panefoot"><span id="engine">—</span><button class="btn primary" id="goBtn" type="button">翻譯</button></div>
+    </div>
+  </section>
+
+  <div class="status" id="status" role="status">準備好了：截取螢幕、貼上圖片或開啟圖片。</div>
+  <div class="bar" id="bar"><i id="barFill"></i></div>
+
+  <footer>
+    圖片只在你的瀏覽器內處理，不會上傳；只有辨識出的文字會送到翻譯服務（優先 Google 翻譯，不可用時改用 MyMemory）。<br>
+    文字辨識使用 Tesseract.js，第一次辨識某個語言時要下載語言資料（約數 MB），之後會快取。「截取螢幕」需要電腦版 Chrome／Edge／Firefox／Safari；手機請用貼上或開啟圖片。<br>
+    桌面版（快捷鍵截圖、離線辨識）：<a href="https://github.com/ritawang0312-boop/rita-studio/tree/main/%E6%88%AA%E5%9C%96%E7%BF%BB%E8%AD%AF" target="_blank" rel="noopener">原始碼與說明</a>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var srcCanvas = document.createElement("canvas");   // 完整原圖
+  var view = $("view"), inner = $("inner"), sel = $("sel");
+  var worker = null, workerLang = "", busy = false, seq = 0, timer = null;
+
+  /* ---------- 小工具 ---------- */
+  function setStatus(msg, kind){
+    var s = $("status"); s.textContent = msg; s.className = "status" + (kind ? " " + kind : "");
+  }
+  function setBar(p){
+    var b = $("bar"); if (p == null){ b.style.display = "none"; return; }
+    b.style.display = "block"; $("barFill").style.width = Math.round(p * 100) + "%";
+  }
+  function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+  /* ---------- 深淺色 ---------- */
+  var savedTheme = load("st_theme");
+  if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+  $("themeBtn").onclick = function(){
+    var dark = document.documentElement.getAttribute("data-theme") === "dark" ||
+      (!document.documentElement.getAttribute("data-theme") && matchMedia("(prefers-color-scheme:dark)").matches);
+    var next = dark ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next); store("st_theme", next);
+  };
+
+  /* ---------- 記住設定 ---------- */
+  ["ocrLang","dst"].forEach(function(id){
+    var v = load("st_" + id); if (v) $(id).value = v;
+    $(id).addEventListener("change", function(){ store("st_" + id, $(id).value); });
+  });
+  ["merge","auto"].forEach(function(id){
+    var v = load("st_" + id); if (v !== null) $(id).checked = v === "1";
+    $(id).addEventListener("change", function(){ store("st_" + id, $(id).checked ? "1" : "0"); });
+  });
+
+  /* ---------- 取得圖片 ---------- */
+  function showImage(drawFn, w, h){
+    srcCanvas.width = w; srcCanvas.height = h;
+    drawFn(srcCanvas.getContext("2d"));
+    view.width = w; view.height = h;
+    view.getContext("2d").drawImage(srcCanvas, 0, 0);
+    $("stageCard").style.display = "block";
+    sel.style.display = "none";
+    $("stageCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+    setStatus("圖片已載入：拖曳框出要辨識的文字，或按「辨識整張」。");
+  }
+  function loadBlob(blob){
+    var url = URL.createObjectURL(blob), img = new Image();
+    img.onload = function(){
+      showImage(function(c){ c.drawImage(img, 0, 0); }, img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function(){ setStatus("這個檔案無法當成圖片開啟。", "err"); URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    $("capBtn").disabled = true; $("capBtn").querySelector("small").textContent = "此瀏覽器不支援（手機請用貼上或開啟圖片）";
+  }
+  $("capBtn").onclick = async function(){
+    try{
+      setStatus("請在跳出的視窗選擇要截取的畫面…");
+      var stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false});
+      var v = document.createElement("video"); v.srcObject = stream; v.muted = true;
+      await v.play();
+      await new Promise(function(r){ setTimeout(r, 350); });
+      var w = v.videoWidth, h = v.videoHeight;
+      showImage(function(c){ c.drawImage(v, 0, 0, w, h); }, w, h);
+      stream.getTracks().forEach(function(t){ t.stop(); });
+    }catch(e){
+      setStatus(e && e.name === "NotAllowedError" ? "已取消截取螢幕。" : "截取螢幕失敗：" + (e && e.message || e), "err");
+    }
+  };
+  $("openBtn").onclick = function(){ $("file").click(); };
+  $("file").onchange = function(){ if (this.files[0]) loadBlob(this.files[0]); this.value = ""; };
+  $("pasteBtn").onclick = async function(){
+    try{
+      var items = await navigator.clipboard.read();
+      for (var i = 0; i < items.length; i++){
+        var t = items[i].types.filter(function(x){ return x.indexOf("image/") === 0; })[0];
+        if (t){ loadBlob(await items[i].getType(t)); return; }
+      }
+      setStatus("剪貼簿裡沒有圖片。可先用系統截圖（Win+Shift+S／⌘⌃⇧4）再回來按 Ctrl／⌘ + V。", "err");
+    }catch(e){
+      setStatus("瀏覽器不讓程式直接讀剪貼簿，請在頁面上按 Ctrl／⌘ + V。");
+    }
+  };
+  document.addEventListener("paste", function(e){
+    var items = (e.clipboardData && e.clipboardData.items) || [];
+    for (var i = 0; i < items.length; i++){
+      if (items[i].type.indexOf("image/") === 0){ e.preventDefault(); loadBlob(items[i].getAsFile()); return; }
+    }
+  });
+  ["dragover","dragenter"].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault(); document.body.classList.add("drop"); }); });
+  ["dragleave","drop"].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault(); document.body.classList.remove("drop"); }); });
+  document.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files[0];
+    if (f && f.type.indexOf("image/") === 0) loadBlob(f);
+  });
+  $("closeBtn").onclick = function(){ $("stageCard").style.display = "none"; };
+
+  /* ---------- 框選 ---------- */
+  var drag = null;
+  function pt(e){
+    var r = inner.getBoundingClientRect();
+    return {x: Math.min(Math.max(e.clientX - r.left, 0), r.width), y: Math.min(Math.max(e.clientY - r.top, 0), r.height), w: r.width, h: r.height};
+  }
+  inner.addEventListener("pointerdown", function(e){
+    if (busy) return;
+    inner.setPointerCapture(e.pointerId);
+    var p = pt(e); drag = {x0: p.x, y0: p.y, x1: p.x, y1: p.y, w: p.w, h: p.h};
+    sel.style.display = "none";
+  });
+  inner.addEventListener("pointermove", function(e){
+    if (!drag) return;
+    var p = pt(e); drag.x1 = p.x; drag.y1 = p.y;
+    var x = Math.min(drag.x0, drag.x1), y = Math.min(drag.y0, drag.y1);
+    sel.style.display = "block";
+    sel.style.left = x + "px"; sel.style.top = y + "px";
+    sel.style.width = Math.abs(drag.x1 - drag.x0) + "px"; sel.style.height = Math.abs(drag.y1 - drag.y0) + "px";
+  });
+  inner.addEventListener("pointerup", function(){
+    if (!drag) return;
+    var d = drag; drag = null;
+    var sx = srcCanvas.width / d.w, sy = srcCanvas.height / d.h;
+    var x = Math.min(d.x0, d.x1) * sx, y = Math.min(d.y0, d.y1) * sy;
+    var w = Math.abs(d.x1 - d.x0) * sx, h = Math.abs(d.y1 - d.y0) * sy;
+    if (w < 8 || h < 8){ sel.style.display = "none"; return; }
+    recognize(x, y, w, h);
+  });
+  $("wholeBtn").onclick = function(){ sel.style.display = "none"; recognize(0, 0, srcCanvas.width, srcCanvas.height); };
+
+  /* ---------- 文字辨識 ---------- */
+  function prepCanvas(x, y, w, h){
+    var scale = w < 1100 ? Math.min(3, 1100 / w) : 1;
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(srcCanvas, x, y, w, h, 0, 0, c.width, c.height);
+    return c;
+  }
+  async function getWorker(lang){
+    if (worker && workerLang === lang) return worker;
+    if (worker){ try{ await worker.terminate(); }catch(e){} worker = null; }
+    setStatus("正在準備辨識引擎與語言資料（第一次較久）…");
+    worker = await Tesseract.createWorker(lang, 1, {
+      logger: function(m){
+        if (m.status === "recognizing text") setBar(m.progress);
+        else if (m.progress != null){ setStatus("載入：" + m.status); setBar(m.progress); }
+      }
+    });
+    workerLang = lang; return worker;
+  }
+  var CJK = "\\u3000-\\u303f\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af\\uff00-\\uffef";
+  function cleanText(t){
+    t = t.replace(/\r/g, "").replace(new RegExp("([" + CJK + "])[ \\t]+", "g"), "$1")
+         .replace(new RegExp("[ \\t]+(?=[" + CJK + "])", "g"), "");
+    if ($("merge").checked){
+      t = t.replace(/\n{2,}/g, "\u0000").replace(new RegExp("([" + CJK + "])\\n(?=[" + CJK + "])", "g"), "$1")
+           .replace(/\n/g, " ").replace(/\u0000/g, "\n\n");
+    }
+    return t.replace(/[ \t]{2,}/g, " ").trim();
+  }
+  async function recognize(x, y, w, h){
+    if (busy) return;
+    if (typeof Tesseract === "undefined"){ setStatus("辨識引擎沒有載入成功，請確認網路後重新整理頁面。", "err"); return; }
+    busy = true; setBar(0);
+    try{
+      var wk = await getWorker($("ocrLang").value);
+      setStatus("辨識中…");
+      var res = await wk.recognize(prepCanvas(x, y, w, h));
+      var text = cleanText(res.data.text || "");
+      setBar(null);
+      if (!text){ setStatus("沒有辨識到文字：試試框得更緊、放大畫面，或換辨識語言。", "err"); busy = false; return; }
+      $("src").value = text; onSrcChange(true);
+      setStatus("辨識完成（信心度約 " + Math.round(res.data.confidence) + "%）。辨識有錯可直接在左邊修改，會自動重翻。", "ok");
+    }catch(e){
+      setBar(null); setStatus("辨識失敗：" + (e && e.message || e), "err");
+    }
+    busy = false;
+  }
+
+  /* ---------- 翻譯 ---------- */
+  function guessLang(t){
+    if (/[぀-ヿ]/.test(t)) return "ja";
+    if (/[가-힯]/.test(t)) return "ko";
+    if (/[㐀-鿿]/.test(t)) return /[們這個來說對會時學國說無點為與還開關]/.test(t) ? "zh-TW" : "zh-CN";
+    return "en";
+  }
+  var NAMES = {"zh-TW":"繁體中文","zh-CN":"簡體中文","en":"英文","ja":"日文","ko":"韓文"};
+  async function viaGoogle(text, tl){
+    var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + tl + "&dt=t&q=" + encodeURIComponent(text);
+    var r = await fetch(url); if (!r.ok) throw new Error("Google " + r.status);
+    var j = await r.json();
+    return {text: j[0].map(function(s){ return s[0]; }).join(""), lang: j[2]};
+  }
+  function chunks(text, max){
+    var out = [], cur = "";
+    text.split(/(?<=[。！？!?.\n])/).forEach(function(s){
+      while (s.length > max){ if (cur){ out.push(cur); cur = ""; } out.push(s.slice(0, max)); s = s.slice(max); }
+      if ((cur + s).length > max){ out.push(cur); cur = s; } else cur += s;
+    });
+    if (cur) out.push(cur); return out;
+  }
+  async function viaMyMemory(text, tl, sl){
+    var pair = (sl === tl ? "en" : sl) + "|" + tl, parts = chunks(text, 450), res = [];
+    for (var i = 0; i < parts.length; i++){
+      var r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(parts[i]) + "&langpair=" + encodeURIComponent(pair));
+      if (!r.ok) throw new Error("MyMemory " + r.status);
+      var j = await r.json();
+      if (j.responseStatus && Number(j.responseStatus) !== 200) throw new Error(j.responseDetails || "MyMemory 失敗");
+      res.push(j.responseData.translatedText);
+    }
+    return {text: res.join(""), lang: sl};
+  }
+  async function translate(){
+    var text = $("src").value.trim(), tl = $("dst").value, my = ++seq, out = $("out");
+    if (!text){ out.textContent = "翻譯結果會出現在這裡"; out.className = "out empty"; $("engine").textContent = "—"; return; }
+    out.textContent = "翻譯中…"; out.className = "out empty";
+    var r, engine;
+    try{ r = await viaGoogle(text, tl); engine = "Google 翻譯"; }
+    catch(e1){
+      try{ r = await viaMyMemory(text, tl, guessLang(text)); engine = "MyMemory（備援，品質較低）"; }
+      catch(e2){
+        if (my !== seq) return;
+        out.textContent = "翻譯失敗：" + (e2 && e2.message || e2) + "。請確認網路，稍後再按「翻譯」。"; out.className = "out";
+        $("engine").textContent = "—"; return;
+      }
+    }
+    if (my !== seq) return;
+    out.textContent = r.text; out.className = "out"; $("engine").textContent = "引擎：" + engine;
+    $("srcInfo").textContent = "偵測語言：" + (NAMES[r.lang] || r.lang || "—");
+  }
+  function onSrcChange(immediate){
+    var n = $("src").value.length; $("srcCount").textContent = n + " 字";
+    $("srcInfo").textContent = "偵測語言：" + (n ? (NAMES[guessLang($("src").value)] || "—") : "—");
+    clearTimeout(timer);
+    if (immediate === true){ if ($("auto").checked) translate(); }
+    else timer = setTimeout(translate, 700);
+  }
+  $("src").addEventListener("input", onSrcChange);
+  $("dst").addEventListener("change", translate);
+  $("goBtn").onclick = translate;
+  $("clearBtn").onclick = function(){ $("src").value = ""; onSrcChange(true); $("src").focus(); };
+
+  /* ---------- 複製 ---------- */
+  async function copy(text, btn){
+    if (!text) return;
+    try{ await navigator.clipboard.writeText(text); }
+    catch(e){ var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    var old = btn.textContent; btn.textContent = "已複製"; setTimeout(function(){ btn.textContent = old; }, 1200);
+  }
+  $("copySrc").onclick = function(){ copy($("src").value, this); };
+  $("copyDst").onclick = function(){ copy($("out").classList.contains("empty") ? "" : $("out").textContent, this); };
+})();
+</script>
+</body>
+</html>
