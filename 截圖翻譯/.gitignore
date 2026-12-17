@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+settings.json
+分享版/
+*.zip
+Mac版/.venv/
+Mac版/dist/
+Mac版/build/
+Mac版/.preview_data/
+DESIGN.md
