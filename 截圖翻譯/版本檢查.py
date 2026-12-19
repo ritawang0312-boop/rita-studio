@@ -18,7 +18,7 @@ def read(p):
 
 
 def ver(path, pattern):
-    m = re.search(pattern, read(path))
+    m = re.search(pattern, read(path), re.M)
     return m.group(1) if m else None
 
 
