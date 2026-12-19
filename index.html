@@ -399,10 +399,10 @@
 </div>
 <div id="toast" class="toast hide"></div>
 
-<footer>圖示資料來源：<a href="https://iconify.design" target="_blank">Iconify</a>（20 萬+ 開源圖示）· 本工具於瀏覽器本機完成去背與匯出 · 版本 <span id="ver">1.3.0</span></footer>
+<footer>圖示資料來源：<a href="https://iconify.design" target="_blank">Iconify</a>（20 萬+ 開源圖示）· 本工具於瀏覽器本機完成去背與匯出 · 版本 <span id="ver">1.3.1</span></footer>
 
 <script>
-const APP_VERSION = "1.3.0";   // 與頁尾 #ver、CHANGELOG.md 最新一筆必須一致（python 版本檢查.py 會核對）
+const APP_VERSION = "1.3.1";   // 與頁尾 #ver、CHANGELOG.md 最新一筆必須一致（python 版本檢查.py 會核對）
 const API = 'https://api.iconify.design';
 
 /* ---------- 中文 → 英文關鍵字對照 ---------- */
@@ -642,6 +642,7 @@ function udColored(t, color){ return t.split('var(--primary-svg-color)').join(co
 function udDataUri(t){ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(udColored(t, $('#color').value)); }
 
 async function doSceneSearch(input){
+  grid.classList.add('scene');
   const {q,info} = await resolveQuery(input);
   lastInfo = info;
   grid.classList.add('hide'); countEl.classList.add('hide'); state.classList.remove('hide');
@@ -692,6 +693,7 @@ $('#q').addEventListener('input', e=>{ clearTimeout(timer); timer=setTimeout(()=
 
 async function doSearch(input){
   if(curStyle==='scene') return doSceneSearch(input);
+  grid.classList.remove('scene'); { const mb=grid.parentNode.querySelector('.more'); if(mb) mb.remove(); }
   const {q,info} = await resolveQuery(input);
   lastInfo=info;
   if(!q){ allIcons=[]; state.classList.remove('hide'); grid.classList.add('hide'); countEl.classList.add('hide');
@@ -720,6 +722,7 @@ async function doSearch(input){
 }
 
 function render(){
+  grid.classList.remove('scene');
   let list = allIcons;
   if(curStyle==='anim') list = allIcons.filter(f=>ANIM_PREFIXES.includes(f.slice(0,f.indexOf(':'))));
   else if(curStyle!=='all') list = allIcons.filter(f=>classify(f)===curStyle);
