@@ -37,7 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.4.2"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.4.3"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
@@ -144,12 +144,68 @@ def fullwidth(t):
     return re.sub(rf"\((?=[{CJK}])", "（", t)
 
 
-def prepare_image(img):
-    """轉 RGBA，小圖放大以提高辨識率，超過 OCR 上限則縮小。"""
+TARGET_PITCH = 40  # 辨識引擎最準的行距（約字高 30px）；字太大反而會把字讀錯（例如「評」讀成「平」）
+
+
+def estimate_scale(img):
+    """估計文字大小，回傳讓行距約 TARGET_PITCH 的縮放比例；估不出來回傳 0。
+    做法：縮成小圖，扣掉整條直線（表格線、邊框），再用列墨量的自相關找行距。"""
+    try:
+        import numpy as np
+        f = min(1.0, 700 / img.width, 900 / img.height)
+        sm = img.convert("L").resize((max(8, int(img.width * f)), max(8, int(img.height * f))), Image.BILINEAR)
+        a = np.asarray(sm, dtype=np.float32)
+        ink = np.abs(a - a.mean()) > 55
+        use = ink.mean(axis=0) <= 0.6
+        if not use.any():
+            return 0
+        row = ink[:, use].mean(axis=1)
+        ch = len(row)
+        d = row - row.mean()
+        den = float((d * d).sum())
+        max_lag = ch // 2
+        if den > 0 and max_lag > 10:
+            corr = np.array([float((d[:ch - l] * d[l:]).sum()) / den for l in range(max_lag + 1)])
+            valley = 1
+            while valley < max_lag - 1 and corr[valley + 1] < corr[valley]:
+                valley += 1  # 自相關一開始必然很高（相鄰列很像）：先跳過第一個低谷
+            best = float(corr[valley + 1:].max()) if valley + 1 <= max_lag else 0
+            if best > 0.2:
+                for l in range(valley + 1, max_lag):
+                    if corr[l] >= best * 0.85 and corr[l] >= corr[l - 1] and corr[l] >= corr[l + 1]:
+                        return min(3.0, max(0.15, TARGET_PITCH / (l / f)))
+        # 只有一兩行：用墨帶高度
+        bands, start, gap = [], -1, 0
+        for y in range(ch):
+            if row[y] > 0.015:
+                if start < 0:
+                    start = y
+                gap = 0
+            elif start >= 0:
+                gap += 1
+                if gap > 3:
+                    bands.append(y - gap - start + 1)
+                    start, gap = -1, 0
+        if start >= 0:
+            bands.append(ch - gap - start)
+        bands = sorted(b for b in bands if b >= 4)
+        if not bands:
+            return 0
+        return min(3.0, max(0.15, TARGET_PITCH * 0.78 / (bands[len(bands) // 2] / f)))
+    except Exception:
+        return 0
+
+
+def prepare_image(img, estimate=False):
+    """轉 RGBA，小圖放大以提高辨識率，超過 OCR 上限則縮小；estimate=True 時改依文字大小縮放。"""
     from winrt.windows.media.ocr import OcrEngine
-    img = pad_image(img.convert("RGBA"))
+    img = img.convert("RGBA")
+    est = estimate_scale(img) if estimate else 0  # 依文字大小縮放（字太大要縮小、太小要放大）
+    img = pad_image(img)
     limit = OcrEngine.max_image_dimension
-    if max(img.size) < 800:
+    if est and abs(est - 1) > 0.1:
+        img = img.resize((max(1, int(img.width * est)), max(1, int(img.height * est))), Image.LANCZOS)
+    elif not est and max(img.size) < 800:
         scale = min(3.0, 800 / max(img.size))
         img = img.resize((int(img.width * scale), int(img.height * scale)), Image.LANCZOS)
     if max(img.size) > limit:
@@ -223,8 +279,17 @@ def _ocr_complete(img, lang_tag):
 def run_ocr(img, lang_tag):
     """回傳辨識文字；段落之間以空行分隔。"""
     global OCR_NOTE
-    img = prepare_image(img)
+    raw_img = img
+    img = prepare_image(raw_img)
     lines, suspect = _ocr_complete(img, lang_tag)
+    # 辨識結果以中文為主時，再用「依字大小縮放」的圖辨識一次：字太大時內建辨識會把字讀錯（例如「評」讀成「平」）
+    cjk = sum(len(re.findall(rf"[{CJK}]", l[3])) for l in lines)
+    if lines and cjk / max(1, _chars(lines)) >= 0.3:
+        est_img = prepare_image(raw_img, estimate=True)
+        if est_img.size != img.size:
+            lines2, suspect2 = _ocr_complete(est_img, lang_tag)
+            if _chars(lines2) >= _chars(lines) * 0.85:
+                lines, suspect = lines2, suspect2
     OCR_NOTE = "底部可能還有文字沒讀到：請連同上一行再框一次，或直接在原文補字。" if suspect else ""
     if not lines:
         return ""
