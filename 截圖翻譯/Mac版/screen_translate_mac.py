@@ -42,6 +42,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageGrab,
 
 IS_MAC = sys.platform == "darwin"
 APP_TITLE = "截圖翻譯"
+APP_VERSION = "1.2.0"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = (os.path.expanduser("~/Library/Application Support/截圖翻譯") if IS_MAC
             else os.path.join(RES_DIR, ".preview_data"))  # 非 Mac 只用來預覽版面
@@ -1337,7 +1338,7 @@ def _test_font(size):
 def selftest():
     """bash run_mac.sh --selftest：逐項檢查，結果印在終端機。"""
     ok = lambda b: "✅" if b else ("⚠️ 無法判斷" if b is None else "❌")
-    print("=== 截圖翻譯 Mac 版 自我檢測 ===")
+    print(f"=== 截圖翻譯 Mac 版 v{APP_VERSION} 自我檢測 ===")
     print(f"Python {sys.version.split()[0]}｜macOS {platform.mac_ver()[0] or '-'}｜架構 {platform.machine()}")
     try:
         r = tk.Tk()

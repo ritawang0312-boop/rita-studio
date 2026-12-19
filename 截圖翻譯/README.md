@@ -29,3 +29,8 @@ python 截圖翻譯.pyw
 
 - 翻譯呼叫 Google 翻譯公開端點，需帶瀏覽器 User-Agent；連線優先走 IPv4。
 - 程式沒有數位簽章，第一次開啟會被作業系統提醒，請依說明選擇「仍要執行」。
+
+## 版本管理
+
+- 版本紀錄見 CHANGELOG.md；桌面捷徑直接執行本資料夾的程式，與 git 同一份。
+- 改程式後：更新 CHANGELOG.md 與各處版本號 → 執行 python 版本檢查.py → 全部通過再 commit、push。

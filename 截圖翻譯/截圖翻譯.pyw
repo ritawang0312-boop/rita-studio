@@ -37,6 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
+APP_VERSION = "1.2.0"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
@@ -1317,7 +1318,7 @@ def selftest():
                              font=ImageFont.truetype(os.path.join(FONT_DIR, "arial.ttf"), 34))
     try:
         text = run_ocr(img, None)
-        msg = f"OK\tOCR={text}\t翻譯={translate(text, 'auto', 'zh-TW')[0]}"
+        msg = f"OK\t版本={APP_VERSION}\tOCR={text}\t翻譯={translate(text, 'auto', 'zh-TW')[0]}"
         # 介面也在背景建立一次並繪製版面
         root = tk.Tk()
         root.withdraw()
