@@ -37,7 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.3.1"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.3.2"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
@@ -709,8 +709,8 @@ class App:
         w, h = min(self.P(1120), int(sw * 0.92)), min(self.P(800), int(sh * 0.86))
         geo = self.settings.get("geometry", "")
         m = re.match(r"(\d+)x(\d+)", geo)
-        if not m or int(m.group(1)) > sw or int(m.group(2)) > sh * 0.92:
-            geo = f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 2 - self.P(24))}"
+        if not m or int(m.group(1)) > sw or int(m.group(2)) > sh * 0.92 or not self.geometry_on_screen(geo):
+            geo =f"{w}x{h}+{(sw - w) // 2}+{max(0, (sh - h) // 2 - self.P(24))}"
         root.geometry(geo)
         root.minsize(min(self.P(900), int(sw * 0.8)), min(self.P(600), int(sh * 0.75)))
         ico = os.path.join(RES_DIR, "icon.ico")
@@ -1266,6 +1266,18 @@ class App:
             self.status.set("已取消截圖。")
             return
         self.process_image(img)
+
+    @staticmethod
+    def geometry_on_screen(geo):
+        """上次存的視窗位置是否還在目前的螢幕範圍內（拔掉外接螢幕後座標會落在畫面外，視窗就看不到）。"""
+        m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$", geo)
+        if not m:
+            return False
+        w, h, x, y = (int(v) for v in m.groups())
+        gm = ctypes.windll.user32.GetSystemMetrics
+        vx, vy, vw, vh = gm(76), gm(77), gm(78), gm(79)  # 所有螢幕合起來的範圍
+        # 標題列左側 100px 必須在畫面內，才拖得到、看得到
+        return vx <= x + 100 <= vx + vw and vy <= y <= vy + vh - 60
 
     def show_window(self):
         self.root.deiconify()
