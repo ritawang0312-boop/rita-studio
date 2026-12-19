@@ -37,7 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.2.0"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.3.0"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
@@ -120,10 +120,34 @@ async def _ocr_async(img, lang_tag):
     return lines
 
 
+def pad_image(img):
+    """四周補一圈背景色的邊：框選貼著文字邊緣時，邊緣的字（例如最後一行）才不會被漏辨識。"""
+    from collections import Counter
+    w, h = img.size
+    pts = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1), (w // 2, 0), (w // 2, h - 1), (0, h // 2), (w - 1, h // 2)]
+    bg = Counter(img.getpixel(p) for p in pts).most_common(1)[0][0]
+    pad = max(24, int(min(w, h) * 0.08))
+    out = Image.new(img.mode, (w + pad * 2, h + pad * 2), bg)
+    out.paste(img, (pad, pad))
+    return out
+
+
+_FW = {",": "，", ";": "；", ":": "：", "!": "！", "?": "？", ".": "。", ")": "）"}
+
+
+def fullwidth(t):
+    """中文旁的半形標點轉全形（辨識結果與中文譯文常出現半形）。"""
+    t = re.sub(rf"([{CJK}])[°˚º]", r"\1。", t)
+    t = re.sub(rf"([{CJK}])[ \t]+(?=[,;:!?.)])", r"\1", t)  # Windows 辨識常輸出「字 , 字」
+    t = re.sub(rf"([{CJK}])([,;:!?.)])", lambda m: m.group(1) + _FW[m.group(2)], t)
+    t = re.sub(rf"(?<=[，；：！？。）])[ \t]+(?=[{CJK}])", "", t)
+    return re.sub(rf"\((?=[{CJK}])", "（", t)
+
+
 def prepare_image(img):
     """轉 RGBA，小圖放大以提高辨識率，超過 OCR 上限則縮小。"""
     from winrt.windows.media.ocr import OcrEngine
-    img = img.convert("RGBA")
+    img = pad_image(img.convert("RGBA"))
     limit = OcrEngine.max_image_dimension
     if max(img.size) < 800:
         scale = min(3.0, 800 / max(img.size))
@@ -148,6 +172,7 @@ def run_ocr(img, lang_tag):
         text = re.sub(rf"(?<=[{CJK}])\s+(?=[{CJK}])", "", text)  # 中日韓字之間不留空白
         text = re.sub(r"\(\s+", "(", re.sub(r"\s+\)", ")", text))
         text = re.sub(r"\s+(?=[、。，；：！？）」』])|(?<=[、。，；：！？（「『])\s+", "", text)
+        text = fullwidth(text)
         if prev_bottom is not None and top - prev_bottom > median_h * 0.8:
             out.append("")
         out.append(text)
@@ -175,8 +200,13 @@ def merge_paragraphs(text):
 
 # ---------------------------------------------------------- 翻譯 ----
 def translate(text, src, dst):
-    """回傳 (譯文, 偵測到的來源語言代碼)。"""
-    q = urllib.parse.urlencode({"client": "gtx", "sl": src, "tl": dst, "dt": "t", "q": text})
+    """回傳 (譯文, 偵測到的來源語言代碼)；譯成中文時標點一律全形。"""
+    out, detected = _translate_raw(text, src, dst)
+    return (fullwidth(out) if dst.startswith("zh") else out), detected
+
+
+def _translate_raw(text, src, dst):
+    q =urllib.parse.urlencode({"client": "gtx", "sl": src, "tl": dst, "dt": "t", "q": text})
     req = urllib.request.Request("https://translate.googleapis.com/translate_a/single",
                                  data=q.encode(), headers={"User-Agent": UA})
     try:
