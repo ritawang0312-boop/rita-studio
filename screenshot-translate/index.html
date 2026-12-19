@@ -7,95 +7,203 @@
 <meta name="description" content="框選螢幕或圖片上的文字，在瀏覽器內辨識並翻譯。圖片不會上傳，只有辨識出的文字會送去翻譯。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233b6cff'/%3E%3Cstop offset='1' stop-color='%23b052f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 26v-8h8M46 26v-8h-8M18 38v8h8M46 38v8h-8' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
+/* 設計規範與桌面版相同（工具/截圖翻譯/DESIGN.md） */
 :root{
-  --bg1:#f5f7ff; --bg2:#fbf7ff; --ink:#151a33; --sub:#5d6178; --hint:#a0a3b8;
-  --accent:#5b4ff0; --line:#eae8f8; --card:#ffffff; --card2:#faf9ff; --shadow:0 8px 30px rgba(91,79,240,.10);
-  --g1:#3b6cff; --g2:#7c5cff; --g3:#b052f6; --ok:#1f9d6b; --warn:#c2410c;
+  --bg-top:#f5f7ff; --bg-bottom:#fbf7ff; --ink:#151a33; --sub:#5d6178; --hint:#a0a3b8; --caption:#969ab8;
+  --accent:#5b4ff0; --line:#eae8f8; --card:#ffffff; --card-alt:#faf9ff; --selection:#dcd7ff; --hover-ring:#beb4ff;
+  --pill-bg:rgba(255,255,255,.94); --pill-line:#e4e2f2; --pill-on-bg:#eeecff; --pill-on-line:#d6d0ff;
+  --bar-bg:rgba(255,255,255,.84);
+  --shadow-card:0 8px 22px rgba(84,72,170,.13); --shadow-act:0 6px 16px rgba(84,72,170,.12); --shadow-bar:0 5px 14px rgba(84,72,170,.07);
+  --grad:linear-gradient(90deg,#3b6cff,#7c5cff,#b052f6);
+  --blob1:rgba(196,206,255,.60); --blob2:rgba(226,210,255,.47); --blob3:rgba(206,228,255,.43); --blob4:rgba(255,218,236,.43);
+  --ok:#10a876; --warn:#d9480f;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg1:#0e0f1f; --bg2:#14122a; --ink:#eceefb; --sub:#a9adc8; --hint:#6d718c;
-    --accent:#8b82ff; --line:#2a2b48; --card:#1a1b32; --card2:#202139; --shadow:0 8px 30px rgba(0,0,0,.35);
+    --bg-top:#0e0f1f; --bg-bottom:#14122a; --ink:#eceefb; --sub:#a9adc8; --hint:#6d718c; --caption:#7e82a3;
+    --accent:#8b82ff; --line:#2a2b48; --card:#1a1b32; --card-alt:#202139; --selection:#3a3670; --hover-ring:#6a61d6;
+    --pill-bg:rgba(32,33,57,.94); --pill-line:#34365a; --pill-on-bg:#2b2a55; --pill-on-line:#4a4590; --bar-bg:rgba(26,27,50,.86);
+    --shadow-card:0 8px 22px rgba(0,0,0,.35); --shadow-act:0 6px 16px rgba(0,0,0,.3); --shadow-bar:0 5px 14px rgba(0,0,0,.25);
+    --blob1:rgba(80,92,200,.28); --blob2:rgba(120,90,200,.22); --blob3:rgba(60,100,170,.2); --blob4:rgba(170,80,140,.16);
   }
 }
 :root[data-theme="dark"]{
-  --bg1:#0e0f1f; --bg2:#14122a; --ink:#eceefb; --sub:#a9adc8; --hint:#6d718c;
-  --accent:#8b82ff; --line:#2a2b48; --card:#1a1b32; --card2:#202139; --shadow:0 8px 30px rgba(0,0,0,.35);
+  --bg-top:#0e0f1f; --bg-bottom:#14122a; --ink:#eceefb; --sub:#a9adc8; --hint:#6d718c; --caption:#7e82a3;
+  --accent:#8b82ff; --line:#2a2b48; --card:#1a1b32; --card-alt:#202139; --selection:#3a3670; --hover-ring:#6a61d6;
+  --pill-bg:rgba(32,33,57,.94); --pill-line:#34365a; --pill-on-bg:#2b2a55; --pill-on-line:#4a4590; --bar-bg:rgba(26,27,50,.86);
+  --shadow-card:0 8px 22px rgba(0,0,0,.35); --shadow-act:0 6px 16px rgba(0,0,0,.3); --shadow-bar:0 5px 14px rgba(0,0,0,.25);
+  --blob1:rgba(80,92,200,.28); --blob2:rgba(120,90,200,.22); --blob3:rgba(60,100,170,.2); --blob4:rgba(170,80,140,.16);
 }
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
-  min-height:100vh; color:var(--ink); background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;
-  font:15px/1.6 "PingFang TC","Microsoft JhengHei UI","Noto Sans TC",system-ui,sans-serif;
+  min-height:100vh; color:var(--ink); position:relative; overflow-x:hidden;
+  background:linear-gradient(180deg,var(--bg-top),var(--bg-bottom)) fixed;
+  font:15px/1.6 "Microsoft JhengHei UI","PingFang TC","Noto Sans TC","Microsoft YaHei",system-ui,sans-serif;
 }
-.wrap{max-width:1040px; margin:0 auto; padding:28px 16px 48px}
-header{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:20px}
-.eyebrow{font-size:11px; letter-spacing:.2em; color:var(--hint); font-weight:700}
-h1{margin:2px 0 0; font-size:34px; line-height:1.15; font-weight:800;
-  background:linear-gradient(90deg,var(--g1),var(--g2),var(--g3)); -webkit-background-clip:text; background-clip:text; color:transparent}
-.sub{color:var(--sub); margin:6px 0 0; font-size:14px}
-.card{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow)}
-.actions{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px}
-.act{display:flex; align-items:center; gap:12px; padding:14px 16px; text-align:left; cursor:pointer; color:var(--ink); font:inherit; width:100%}
-.act:hover{border-color:var(--accent)}
-.act:focus-visible,.btn:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.act .ic{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; flex:none; font-size:20px}
-.act:nth-child(1) .ic{background:#e6edff} .act:nth-child(2) .ic{background:#efe8ff} .act:nth-child(3) .ic{background:#fbe8ff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .act .ic{background:#2a2b48}}
-:root[data-theme="dark"] .act .ic{background:#2a2b48 !important}
-.act b{display:block; font-size:15px} .act small{color:var(--sub); font-size:12.5px}
-.act[disabled]{opacity:.45; cursor:not-allowed}
-#stageCard{display:none; padding:14px; margin-bottom:16px}
-.stagebar{display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px}
-.stagebar span{color:var(--sub); font-size:13px}
-.stage{position:relative; display:block; width:100%; max-height:62vh; overflow:auto; border-radius:12px; background:var(--card2); border:1px solid var(--line); touch-action:none; user-select:none}
+/* 背景柔光色塊 */
+.blobs{position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(42vw 38vw at 92% 4%, var(--blob1), transparent 70%),
+    radial-gradient(30vw 34vw at 100% 42%, var(--blob2), transparent 70%),
+    radial-gradient(36vw 30vw at 2% 98%, var(--blob3), transparent 70%),
+    radial-gradient(34vw 28vw at 98% 100%, var(--blob4), transparent 70%);}
+::selection{background:var(--selection)}
+.wrap{position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:26px 28px 36px}
+svg{display:block}
+button{font:inherit; color:inherit}
+
+/* Header */
+header{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:26px}
+.eyebrow{font-size:11px; letter-spacing:.32em; color:var(--caption); font-weight:600; text-transform:uppercase}
+.titlerow{display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-top:4px}
+h1{margin:0; font-size:40px; line-height:1.15; font-weight:800; letter-spacing:.02em; position:relative}
+h1 .g{background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; position:relative; display:inline-block}
+h1 .g svg{position:absolute; left:-4px; right:-8px; bottom:-10px; width:calc(100% + 12px); height:14px}
+.sub{color:var(--sub); font-size:14.5px; margin:0 0 6px}
+.pills{display:flex; gap:10px; flex-wrap:wrap}
+.pill{display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 15px; border-radius:999px; background:var(--pill-bg);
+  border:1px solid var(--pill-line); color:var(--sub); font-size:13.5px; cursor:pointer; white-space:nowrap}
+.pill:hover{filter:brightness(.97)}
+.pill[aria-pressed="true"]{background:var(--pill-on-bg); border-color:var(--pill-on-line); color:var(--accent)}
+.pill svg{width:15px; height:15px; flex:none}
+.pill .chk{display:none} .pill[aria-pressed="true"] .chk{display:block} .pill[aria-pressed="true"] .ico{display:none}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+/* Action cards */
+.actions{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:30px}
+.act{position:relative; display:flex; align-items:center; gap:16px; padding:17px 18px; text-align:left; cursor:pointer; width:100%;
+  background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow-act); min-width:0}
+.act:hover{border-color:var(--hover-ring); box-shadow:0 0 0 1.5px var(--hover-ring), var(--shadow-act)}
+.act[disabled]{opacity:.5; cursor:not-allowed}
+.tile{width:52px; height:52px; border-radius:16px; display:grid; place-items:center; flex:none}
+.tile svg{width:26px; height:26px}
+.t-main{background:var(--grad); color:#fff} .t-img{background:#ffecdc; color:#f07828} .t-paste{background:#d8f5e9; color:#10a876}
+.act .txt{flex:1; min-width:0}
+.act b{display:block; font-size:16.5px; line-height:1.35}
+.act small{display:block; color:var(--sub); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.go{width:36px; height:36px; border-radius:50%; display:grid; place-items:center; flex:none; transition:background .15s,color .15s}
+.go svg{width:17px; height:17px}
+.go-main{background:#ebebff; color:#5b4ff0} .go-img{background:#fff0e4; color:#f07828} .go-paste{background:#dcf7eb; color:#10a876}
+.act:hover .go{color:#fff} .act:hover .go-main{background:var(--grad)} .act:hover .go-img{background:#f07828} .act:hover .go-paste{background:#10a876}
+
+/* 框選區 */
+#stageCard{display:none; margin-bottom:26px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow-card)}
+.stagebar{display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px; color:var(--sub); font-size:13.5px}
+.stage{position:relative; max-height:62vh; overflow:auto; border-radius:12px; background:var(--card-alt); border:1px solid var(--line); touch-action:none; user-select:none}
 .stage .inner{position:relative; width:100%; cursor:crosshair; line-height:0}
 .stage canvas{width:100%; height:auto; display:block}
 .sel{position:absolute; border:2px solid var(--accent); background:rgba(91,79,240,.15); box-shadow:0 0 0 9999px rgba(10,10,30,.35); display:none; pointer-events:none}
-.btn{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:10px; padding:7px 14px; font:inherit; font-size:13.5px; cursor:pointer}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:linear-gradient(90deg,var(--g1),var(--g3)); color:#fff; border-color:transparent}
-.panes{display:grid; grid-template-columns:1fr 1fr; gap:16px}
-.pane{padding:14px 16px 12px; display:flex; flex-direction:column; min-height:260px}
-.panehead{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap}
-.cap{font-size:11px; letter-spacing:.16em; font-weight:700; color:var(--hint)}
-select{border:1px solid var(--line); background:var(--card2); color:var(--ink); border-radius:10px; padding:6px 10px; font:inherit; font-size:13.5px}
-textarea,.out{flex:1; width:100%; min-height:170px; border:0; background:transparent; color:var(--ink); font:inherit; font-size:16px; line-height:1.7; resize:vertical; padding:2px}
-textarea:focus{outline:none}
+.btn{border:1px solid var(--line); background:var(--card-alt); border-radius:10px; padding:6px 14px; font-size:13.5px; color:var(--ink); cursor:pointer}
+.btn:hover{border-color:var(--hover-ring)}
+
+/* Section heading */
+.sechead{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 2px 14px}
+.sechead .l{display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px}
+.sechead svg{width:20px; height:20px}
+.sechead .cap{font-size:11px; letter-spacing:.3em; color:var(--caption); font-weight:600}
+@media (max-width:520px){ .sechead .cap{display:none} }
+
+/* Content cards */
+.panes{display:grid; grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr); gap:9px; align-items:start}
+.card{background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow-card); display:flex; flex-direction:column; min-height:380px; padding:0 0 12px; position:relative}
+.card.alt{background:var(--card-alt)}
+.tabs{display:flex; align-items:flex-end; gap:4px; padding:6px 14px 0; border-bottom:1px solid var(--line); min-height:54px; flex-wrap:wrap}
+.tab{border:0; background:none; padding:13px 14px 11px; font-size:14.5px; color:var(--sub); cursor:pointer; position:relative; white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--accent); font-weight:700}
+.tab[aria-selected="true"]::after{content:""; position:absolute; left:8px; right:8px; bottom:-1px; height:3px; border-radius:3px; background:var(--accent)}
+.more{position:relative; width:34px; height:40px; display:grid; place-items:center; color:var(--sub); margin-left:2px}
+.more svg{width:16px; height:16px; pointer-events:none}
+.more select{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px}
+textarea,.out{flex:1; width:100%; min-height:250px; border:0; background:transparent; color:var(--ink); font:inherit; font-size:17px; line-height:1.75; resize:none; padding:16px 24px 8px; outline:none}
 .out{white-space:pre-wrap; overflow:auto; word-break:break-word}
-.out.empty{color:var(--hint)}
-.panefoot{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px; color:var(--hint); font-size:12.5px}
-.mid{display:flex; align-items:center; justify-content:center; gap:10px; margin:12px 0; flex-wrap:wrap; font-size:13.5px; color:var(--sub)}
-.mid label{display:inline-flex; align-items:center; gap:6px; cursor:pointer}
-.status{margin-top:14px; padding:10px 14px; border-radius:12px; font-size:13.5px; color:var(--sub); background:var(--card); border:1px solid var(--line); display:flex; gap:8px; align-items:center; min-height:42px}
-.status.err{color:var(--warn)} .status.ok{color:var(--ok)}
-.bar{height:4px; border-radius:4px; background:var(--line); overflow:hidden; margin-top:8px; display:none}
-.bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--g1),var(--g3)); transition:width .2s}
-.drop{outline:3px dashed var(--accent); outline-offset:-8px}
-footer{margin-top:22px; color:var(--hint); font-size:12.5px; line-height:1.7}
+.out.empty,textarea::placeholder{color:var(--hint)}
+.foot{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:0 14px 0 24px; min-height:34px; color:var(--hint); font-size:12.5px; flex-wrap:wrap}
+.ib{display:inline-flex; align-items:center; gap:6px; border:0; background:none; border-radius:10px; padding:6px 10px; color:var(--sub); font-size:13.5px; cursor:pointer}
+.ib:hover{background:rgba(120,110,200,.1)}
+.ib svg{width:15px; height:15px}
+.ib.done{color:var(--accent)}
+.swap{margin-top:4px; width:46px; height:46px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--accent); display:grid; place-items:center; cursor:pointer;
+  box-shadow:0 4px 8px rgba(84,72,170,.18)}
+.swap svg{width:20px; height:20px}
+.swap:hover{background:var(--grad); color:#fff; border-color:transparent}
+
+/* Status bar */
+.bar{position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:20px; padding:9px 12px 9px 20px;
+  background:var(--bar-bg); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow-bar); min-height:52px; overflow:hidden}
+.bar .st{display:flex; align-items:center; gap:12px; min-width:0; flex:1; color:var(--sub); font-size:14.5px}
+.bar .st span{overflow:hidden; text-overflow:ellipsis}
+.bar .st.err{color:var(--warn)} .bar .st.ok{color:var(--ok)}
+.star{width:20px; height:20px; flex:none}
+.bar .right{display:flex; gap:10px; flex-wrap:wrap}
+.langpill{position:relative}
+.langpill select{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px}
+.prog{position:absolute; left:0; right:0; bottom:0; height:3px; background:transparent; display:none}
+.prog i{display:block; height:100%; width:0; background:var(--grad); transition:width .2s}
+
+footer{margin-top:20px; color:var(--hint); font-size:12.5px; line-height:1.8; padding:0 4px}
 footer a{color:var(--accent)}
-@media (max-width:760px){.actions{grid-template-columns:1fr}.panes{grid-template-columns:1fr} h1{font-size:28px}}
+.drop .wrap{outline:3px dashed var(--accent); outline-offset:-10px; border-radius:24px}
+
+@media (max-width:860px){
+  .wrap{padding:20px 16px 28px}
+  .actions{grid-template-columns:1fr}
+  .panes{grid-template-columns:1fr; gap:10px}
+  .swap{justify-self:center; transform:rotate(90deg); margin:0}
+  h1{font-size:34px}
+  .card{min-height:300px}
+  .sechead .l{white-space:nowrap}
+  .sechead .cap{font-size:10px; letter-spacing:.2em; text-align:right}
+}
 </style>
 </head>
 <body>
+<div class="blobs" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="gb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b6cff"/><stop offset=".5" stop-color="#7c5cff"/><stop offset="1" stop-color="#b052f6"/></linearGradient>
+</defs></svg>
+
 <div class="wrap">
   <header>
     <div>
-      <div class="eyebrow">SCREENSHOT TRANSLATE</div>
-      <h1>截圖翻譯</h1>
-      <p class="sub">框選螢幕或圖片上的文字，自動辨識並翻譯。</p>
+      <div class="eyebrow">Screenshot Translator</div>
+      <div class="titlerow">
+        <h1>截圖<span class="g">翻譯<svg viewBox="0 0 120 14" preserveAspectRatio="none"><path d="M3 4 C32 14 88 14 117 2" fill="none" stroke="url(#gb)" stroke-width="3.2" stroke-linecap="round"/></svg></span></h1>
+        <p class="sub">框選螢幕上的文字，立即擷取內容並翻譯</p>
+      </div>
     </div>
-    <button class="btn" id="themeBtn" type="button" aria-label="切換深淺色">🌓 深淺色</button>
+    <div class="pills">
+      <button class="pill" id="autoCopyPill" type="button" aria-pressed="false">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>
+        <svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        辨識後自動複製原文</button>
+      <button class="pill" id="themeBtn" type="button" aria-label="切換深淺色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+        深淺色</button>
+    </div>
   </header>
 
   <section class="actions" aria-label="取得圖片">
-    <button class="card act" id="capBtn" type="button"><span class="ic">🖥️</span><span><b>截取螢幕</b><small>選一個視窗或整個螢幕，再框選文字</small></span></button>
-    <button class="card act" id="pasteBtn" type="button"><span class="ic">📋</span><span><b>貼上圖片</b><small>Ctrl／⌘ + V，或把圖片拖進來</small></span></button>
-    <button class="card act" id="openBtn" type="button"><span class="ic">🖼️</span><span><b>開啟圖片</b><small>選擇 PNG、JPG、WebP 檔案</small></span></button>
+    <button class="act" id="capBtn" type="button">
+      <span class="tile t-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-2h6.2l1.2 2h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></span>
+      <span class="txt"><b>截圖辨識</b><small>選擇視窗或螢幕，再框選文字</small></span>
+      <span class="go go-main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </button>
+    <button class="act" id="openBtn" type="button">
+      <span class="tile t-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg></span>
+      <span class="txt"><b>開啟圖片</b><small>PNG、JPG、WEBP 等圖片檔</small></span>
+      <span class="go go-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </button>
+    <button class="act" id="pasteBtn" type="button">
+      <span class="tile t-paste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/><path d="M9.5 12h5M9.5 16h5"/></svg></span>
+      <span class="txt"><b>貼上圖片</b><small>Ctrl / ⌘ + V　貼上圖片或文字</small></span>
+      <span class="go go-paste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </button>
   </section>
   <input type="file" id="file" accept="image/*" hidden>
 
-  <section class="card" id="stageCard" aria-label="框選範圍">
+  <section id="stageCard" aria-label="框選範圍">
     <div class="stagebar">
       <span id="stageHint">在圖片上拖曳，框出要辨識的文字（放開滑鼠就會辨識）</span>
       <span><button class="btn" id="wholeBtn" type="button">辨識整張</button> <button class="btn" id="closeBtn" type="button">關閉圖片</button></span>
@@ -103,47 +211,72 @@ footer a{color:var(--accent)}
     <div class="stage" id="stage"><div class="inner" id="inner"><canvas id="view"></canvas><div class="sel" id="sel"></div></div></div>
   </section>
 
-  <div class="mid">
-    <span>辨識語言</span>
-    <select id="ocrLang" aria-label="辨識語言">
-      <option value="chi_tra+eng">繁體中文＋英文</option>
-      <option value="eng">英文</option>
-      <option value="chi_sim+eng">簡體中文＋英文</option>
-      <option value="jpn+eng">日文＋英文</option>
-      <option value="kor+eng">韓文＋英文</option>
-    </select>
-    <label><input type="checkbox" id="merge" checked> 合併換行</label>
-    <label><input type="checkbox" id="auto" checked> 辨識後自動翻譯</label>
+  <div class="sechead">
+    <div class="l">
+      <svg viewBox="0 0 20 20"><rect x="1" y="1" width="8" height="8" rx="2.4" fill="url(#gb)"/><rect x="11" y="1" width="8" height="8" rx="2.4" fill="url(#gb)" opacity=".85"/><rect x="1" y="11" width="8" height="8" rx="2.4" fill="url(#gb)" opacity=".85"/><rect x="11" y="11" width="8" height="8" rx="2.4" fill="url(#gb)" opacity=".7"/></svg>
+      辨識與翻譯
+    </div>
+    <div class="cap">FROM SCREEN TO ANY LANGUAGE</div>
   </div>
 
   <section class="panes">
-    <div class="card pane">
-      <div class="panehead"><span class="cap">原文（可修改）</span>
-        <span><button class="btn" id="clearBtn" type="button">清除</button> <button class="btn" id="copySrc" type="button">複製</button></span></div>
-      <textarea id="src" placeholder="辨識出的文字會出現在這裡；也可以直接輸入文字" aria-label="原文"></textarea>
-      <div class="panefoot"><span id="srcInfo">偵測語言：—</span><span id="srcCount">0 字</span></div>
+    <div class="card" id="srcCard">
+      <div class="tabs" id="srcTabs" role="tablist" aria-label="原文語言"></div>
+      <textarea id="src" placeholder="按 Ctrl / ⌘ + V 貼上圖片，或用上方三個按鈕取得圖片。&#10;也可以直接在這裡輸入文字。" aria-label="原文"></textarea>
+      <div class="foot">
+        <span><span id="srcInfo"></span> <span id="srcCount"></span></span>
+        <span>
+          <button class="ib" id="clearBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>清除</button>
+          <button class="ib" id="goBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>翻譯</button>
+          <button class="ib" id="copySrc" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>複製</span></button>
+        </span>
+      </div>
     </div>
-    <div class="card pane">
-      <div class="panehead"><span class="cap">翻譯</span>
-        <span><select id="dst" aria-label="翻成">
-          <option value="zh-TW">翻成 繁體中文</option>
-          <option value="en">翻成 English</option>
-          <option value="ja">翻成 日本語</option>
-          <option value="ko">翻成 한국어</option>
-          <option value="zh-CN">翻成 简体中文</option>
-        </select> <button class="btn" id="copyDst" type="button">複製</button></span></div>
-      <div class="out empty" id="out" aria-live="polite">翻譯結果會出現在這裡</div>
-      <div class="panefoot"><span id="engine">—</span><button class="btn primary" id="goBtn" type="button">翻譯</button></div>
+
+    <button class="swap" id="swapBtn" type="button" aria-label="對調語言與文字" title="對調語言與文字">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>
+    </button>
+
+    <div class="card alt" id="dstCard">
+      <div class="tabs" id="dstTabs" role="tablist" aria-label="翻譯語言"></div>
+      <div class="out empty" id="out" aria-live="polite">翻譯結果</div>
+      <div class="foot">
+        <span id="engine"></span>
+        <span><button class="ib" id="copyDst" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>複製</span></button></span>
+      </div>
     </div>
   </section>
 
-  <div class="status" id="status" role="status">準備好了：截取螢幕、貼上圖片或開啟圖片。</div>
-  <div class="bar" id="bar"><i id="barFill"></i></div>
+  <div class="bar" role="status">
+    <div class="st" id="statusWrap">
+      <svg class="star" viewBox="0 0 24 24"><path d="M12 1.5c.7 5.6 3.4 8.8 9 10.5-5.6 1.7-8.3 4.9-9 10.5-.7-5.6-3.4-8.8-9-10.5 5.6-1.7 8.3-4.9 9-10.5z" fill="url(#gb)"/></svg>
+      <span id="status">按「截圖辨識」、「開啟圖片」或貼上圖片開始。</span>
+    </div>
+    <div class="right">
+      <button class="pill" id="mergePill" type="button" aria-pressed="true">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+        <svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        合併斷行再翻譯</button>
+      <span class="pill langpill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18L9.5 5 15 18M6 14h7M16 9h5M18.5 6.5V9c0 3-1.5 5-4 6"/></svg>
+        <span id="ocrLabel">辨識語言：繁體中文＋英文</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        <select id="ocrLang" aria-label="辨識語言">
+          <option value="chi_tra+eng">繁體中文＋英文</option>
+          <option value="eng">英文</option>
+          <option value="chi_sim+eng">簡體中文＋英文</option>
+          <option value="jpn+eng">日文＋英文</option>
+          <option value="kor+eng">韓文＋英文</option>
+        </select>
+      </span>
+    </div>
+    <div class="prog" id="prog"><i id="progFill"></i></div>
+  </div>
 
   <footer>
     圖片只在你的瀏覽器內處理，不會上傳；只有辨識出的文字會送到翻譯服務（優先 Google 翻譯，不可用時改用 MyMemory）。<br>
-    文字辨識使用 Tesseract.js，第一次辨識某個語言時要下載語言資料（約數 MB），之後會快取。「截取螢幕」需要電腦版 Chrome／Edge／Firefox／Safari；手機請用貼上或開啟圖片。<br>
-    版本 <span id="ver">1.3.2</span>｜桌面版（快捷鍵截圖、離線辨識）：<a href="https://github.com/ritawang0312-boop/rita-studio/tree/main/%E6%88%AA%E5%9C%96%E7%BF%BB%E8%AD%AF" target="_blank" rel="noopener">原始碼與說明</a>
+    文字辨識使用 Tesseract.js，第一次辨識某個語言時要下載語言資料（約數 MB），之後會快取。「截圖辨識」需要電腦版 Chrome／Edge／Firefox／Safari；手機請用貼上或開啟圖片。<br>
+    版本 <span id="ver">1.4.0</span>｜桌面版（快捷鍵截圖、離線辨識）：<a href="https://github.com/ritawang0312-boop/rita-studio/tree/main/%E6%88%AA%E5%9C%96%E7%BF%BB%E8%AD%AF" target="_blank" rel="noopener">原始碼與說明</a>
   </footer>
 </div>
 
@@ -154,15 +287,15 @@ footer a{color:var(--accent)}
   var $ = function(id){ return document.getElementById(id); };
   var srcCanvas = document.createElement("canvas");   // 完整原圖
   var view = $("view"), inner = $("inner"), sel = $("sel");
-  var worker = null, workerLang = "", busy = false, seq = 0, timer = null;
+  var worker = null, workerLang = "", busy = false, seq = 0, timer = null, lastDetected = "";
 
   /* ---------- 小工具 ---------- */
   function setStatus(msg, kind){
-    var s = $("status"); s.textContent = msg; s.className = "status" + (kind ? " " + kind : "");
+    $("status").textContent = msg; $("statusWrap").className = "st" + (kind ? " " + kind : "");
   }
   function setBar(p){
-    var b = $("bar"); if (p == null){ b.style.display = "none"; return; }
-    b.style.display = "block"; $("barFill").style.width = Math.round(p * 100) + "%";
+    var b = $("prog"); if (p == null){ b.style.display = "none"; return; }
+    b.style.display = "block"; $("progFill").style.width = Math.round(p * 100) + "%";
   }
   function store(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
   function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -177,15 +310,61 @@ footer a{color:var(--accent)}
     document.documentElement.setAttribute("data-theme", next); store("st_theme", next);
   };
 
-  /* ---------- 記住設定 ---------- */
-  ["ocrLang","dst"].forEach(function(id){
-    var v = load("st_" + id); if (v) $(id).value = v;
-    $(id).addEventListener("change", function(){ store("st_" + id, $(id).value); });
-  });
-  ["merge","auto"].forEach(function(id){
-    var v = load("st_" + id); if (v !== null) $(id).checked = v === "1";
-    $(id).addEventListener("change", function(){ store("st_" + id, $(id).checked ? "1" : "0"); });
-  });
+  /* ---------- 開關膠囊（與桌面版相同：開＝✓＋藍紫底） ---------- */
+  function bindPill(id, key, def){
+    var el = $(id), v = load(key); var on = v === null ? def : v === "1";
+    function paint(){ el.setAttribute("aria-pressed", on ? "true" : "false"); }
+    paint();
+    el.onclick = function(){ on = !on; store(key, on ? "1" : "0"); paint(); if (id === "mergePill") onSrcChange(true); };
+    return function(){ return on; };
+  }
+  var isMerge = bindPill("mergePill", "st_merge", true);
+  var isAutoCopy = bindPill("autoCopyPill", "st_autocopy", false);
+
+  /* ---------- 辨識語言 ---------- */
+  (function(){
+    var v = load("st_ocrLang"); if (v) $("ocrLang").value = v;
+    function paint(){ $("ocrLabel").textContent = "辨識語言：" + $("ocrLang").selectedOptions[0].textContent; }
+    paint();
+    $("ocrLang").addEventListener("change", function(){ store("st_ocrLang", this.value); paint(); });
+  })();
+
+  /* ---------- 語言分頁（常用語言直接列出，⌄ 選全部；選的語言插到最前面擠掉最後一個） ---------- */
+  var LANGS = [["auto","自動偵測"],["en","英文"],["zh-TW","中文(繁體)"],["zh-CN","中文(簡體)"],["ja","日文"],["ko","韓文"],
+               ["fr","法文"],["de","德文"],["es","西班牙文"],["th","泰文"],["vi","越南文"],["ru","俄文"],["id","印尼文"]];
+  var NAME = {}; LANGS.forEach(function(l){ NAME[l[0]] = l[1]; });
+  NAME["zh"] = "中文"; NAME["iw"] = "希伯來文";
+  var tabs = {
+    src: {quick: ["auto","en","zh-TW","ja"], cur: "auto", max: 4, box: "srcTabs"},
+    dst: {quick: ["zh-TW","ko","ja"], cur: "zh-TW", max: 3, box: "dstTabs"}
+  };
+  try{ var saved = JSON.parse(load("st_tabs") || "null"); if (saved) ["src","dst"].forEach(function(k){
+    if (saved[k] && saved[k].quick && saved[k].cur && saved[k].quick.every(function(c){ return NAME[c]; })){ tabs[k].quick = saved[k].quick; tabs[k].cur = saved[k].cur; } }); }catch(e){}
+  function saveTabs(){ store("st_tabs", JSON.stringify({src:{quick:tabs.src.quick,cur:tabs.src.cur}, dst:{quick:tabs.dst.quick,cur:tabs.dst.cur}})); }
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  function renderTabs(k){
+    var t = tabs[k], box = $(t.box); box.textContent = "";
+    t.quick.forEach(function(code){
+      var b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.setAttribute("role","tab");
+      b.setAttribute("aria-selected", code === t.cur ? "true" : "false"); b.textContent = NAME[code];
+      b.onclick = function(){ t.cur = code; saveTabs(); renderTabs(k); translate(); };
+      box.appendChild(b);
+    });
+    var more = document.createElement("span"); more.className = "more"; more.innerHTML = CHEV;
+    var s = document.createElement("select"); s.setAttribute("aria-label", "更多語言");
+    var ph = document.createElement("option"); ph.value = ""; ph.textContent = "更多語言"; ph.disabled = true; ph.selected = true; ph.hidden = true; s.appendChild(ph);
+    LANGS.forEach(function(l){ if (k === "dst" && l[0] === "auto") return; var o = document.createElement("option"); o.value = l[0]; o.textContent = l[1]; s.appendChild(o); });
+    s.onchange = function(){
+      var code = s.value; t.cur = code;
+      if (t.quick.indexOf(code) < 0){
+        var rest = t.quick.filter(function(c){ return c !== "auto"; });
+        t.quick = (k === "src" ? ["auto"] : []).concat([code], rest).slice(0, t.max);
+      }
+      saveTabs(); renderTabs(k); translate();
+    };
+    more.appendChild(s); box.appendChild(more);
+  }
+  renderTabs("src"); renderTabs("dst");
 
   /* ---------- 取得圖片 ---------- */
   function showImage(drawFn, w, h){
@@ -321,11 +500,12 @@ footer a{color:var(--accent)}
     t = t.replace(/\r/g, "").replace(new RegExp("([" + CJK + "])[ \\t]+", "g"), "$1")
          .replace(new RegExp("[ \\t]+(?=[" + CJK + "])", "g"), "");
     t = fullwidth(t);
-    if ($("merge").checked){
-      t = t.replace(/\n{2,}/g, "\u0000").replace(new RegExp("([" + CJK + "])\\n(?=[" + CJK + "])", "g"), "$1")
-           .replace(/\n/g, " ").replace(/\u0000/g, "\n\n");
-    }
     return t.replace(/[ \t]{2,}/g, " ").trim();
+  }
+  // 合併被切斷的行（桌面版的「合併斷行再翻譯」：只影響送去翻譯的文字，不改動原文框）
+  function mergeLines(t){
+    return t.replace(/\n{2,}/g, "\u0000").replace(new RegExp("([" + CJK + "])\\n(?=[" + CJK + "])", "g"), "$1")
+            .replace(/\n/g, " ").replace(/\u0000/g, "\n\n");
   }
   async function recognize(x, y, w, h){
     if (busy) return;
@@ -333,12 +513,13 @@ footer a{color:var(--accent)}
     busy = true; setBar(0);
     try{
       var wk = await getWorker($("ocrLang").value);
-      setStatus("辨識中…");
+      setStatus("文字辨識中…");
       var res = await wk.recognize(prepCanvas(x, y, w, h));
       var text = cleanText(res.data.text || "");
       setBar(null);
       if (!text){ setStatus("沒有辨識到文字：試試框得更緊、放大畫面，或換辨識語言。", "err"); busy = false; return; }
       $("src").value = text; onSrcChange(true);
+      if (isAutoCopy()) copyQuiet(text);
       setStatus("辨識完成（信心度約 " + Math.round(res.data.confidence) + "%）。辨識有錯可直接在左邊修改，會自動重翻。", "ok");
     }catch(e){
       setBar(null); setStatus("辨識失敗：" + (e && e.message || e), "err");
@@ -353,9 +534,8 @@ footer a{color:var(--accent)}
     if (/[㐀-鿿]/.test(t)) return /[們這個來說對會時學國說無點為與還開關]/.test(t) ? "zh-TW" : "zh-CN";
     return "en";
   }
-  var NAMES = {"zh-TW":"繁體中文","zh-CN":"簡體中文","en":"英文","ja":"日文","ko":"韓文"};
-  async function viaGoogle(text, tl){
-    var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" + tl + "&dt=t&q=" + encodeURIComponent(text);
+  async function viaGoogle(text, sl, tl){
+    var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encodeURIComponent(sl) + "&tl=" + encodeURIComponent(tl) + "&dt=t&q=" + encodeURIComponent(text);
     var r = await fetch(url); if (!r.ok) throw new Error("Google " + r.status);
     var j = await r.json();
     return {text: j[0].map(function(s){ return s[0]; }).join(""), lang: j[2]};
@@ -368,7 +548,8 @@ footer a{color:var(--accent)}
     });
     if (cur) out.push(cur); return out;
   }
-  async function viaMyMemory(text, tl, sl){
+  async function viaMyMemory(text, sl, tl){
+    if (sl === "auto") sl = guessLang(text);
     var pair = (sl === tl ? "en" : sl) + "|" + tl, parts = chunks(text, 450), res = [];
     for (var i = 0; i < parts.length; i++){
       var r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(parts[i]) + "&langpair=" + encodeURIComponent(pair));
@@ -380,42 +561,62 @@ footer a{color:var(--accent)}
     return {text: res.join(""), lang: sl};
   }
   async function translate(){
-    var text = $("src").value.trim(), tl = $("dst").value, my = ++seq, out = $("out");
-    if (!text){ out.textContent = "翻譯結果會出現在這裡"; out.className = "out empty"; $("engine").textContent = "—"; return; }
+    var raw = $("src").value.trim(), tl = tabs.dst.cur, sl = tabs.src.cur, my = ++seq, out = $("out");
+    if (!raw){ out.textContent = "翻譯結果"; out.className = "out empty"; $("engine").textContent = ""; return; }
+    var text = isMerge() ? mergeLines(raw) : raw;
     out.textContent = "翻譯中…"; out.className = "out empty";
     var r, engine;
-    try{ r = await viaGoogle(text, tl); engine = "Google 翻譯"; }
+    try{ r = await viaGoogle(text, sl, tl); engine = "Google 翻譯"; }
     catch(e1){
-      try{ r = await viaMyMemory(text, tl, guessLang(text)); engine = "MyMemory（備援，品質較低）"; }
+      try{ r = await viaMyMemory(text, sl, tl); engine = "MyMemory（備援，品質較低）"; }
       catch(e2){
         if (my !== seq) return;
         out.textContent = "翻譯失敗：" + (e2 && e2.message || e2) + "。請確認網路，稍後再按「翻譯」。"; out.className = "out";
-        $("engine").textContent = "—"; return;
+        $("engine").textContent = ""; return;
       }
     }
     if (my !== seq) return;
     if (tl.indexOf("zh") === 0) r.text = fullwidth(r.text);
+    lastDetected = r.lang || "";
     out.textContent = r.text; out.className = "out"; $("engine").textContent = "引擎：" + engine;
-    $("srcInfo").textContent = "偵測語言：" + (NAMES[r.lang] || r.lang || "—");
+    $("srcInfo").textContent = sl === "auto" && lastDetected ? "偵測為：" + (NAME[lastDetected] || lastDetected) + "　" : "";
+    setStatus("完成。可再貼上、開啟圖片或截取螢幕。", "ok");
   }
   function onSrcChange(immediate){
-    var n = $("src").value.length; $("srcCount").textContent = n + " 字";
-    $("srcInfo").textContent = "偵測語言：" + (n ? (NAMES[guessLang($("src").value)] || "—") : "—");
+    var n = $("src").value.length; $("srcCount").textContent = n ? n + " 字" : "";
+    if (!n) $("srcInfo").textContent = "";
     clearTimeout(timer);
-    if (immediate === true){ if ($("auto").checked) translate(); }
-    else timer = setTimeout(translate, 700);
+    if (immediate === true) translate(); else timer = setTimeout(translate, 700);
   }
   $("src").addEventListener("input", onSrcChange);
-  $("dst").addEventListener("change", translate);
   $("goBtn").onclick = translate;
   $("clearBtn").onclick = function(){ $("src").value = ""; onSrcChange(true); $("src").focus(); };
 
+  /* ---------- 對調鈕：語言與文字一起對調 ---------- */
+  $("swapBtn").onclick = function(){
+    var oldSrc = tabs.src.cur === "auto" ? (lastDetected && NAME[lastDetected] ? lastDetected : (tabs.dst.cur === "en" ? "zh-TW" : "en")) : tabs.src.cur;
+    var newSrc = tabs.dst.cur, newDst = oldSrc;
+    var translated = $("out").classList.contains("empty") ? "" : $("out").textContent;
+    function put(k, code){
+      var t = tabs[k]; t.cur = code;
+      if (t.quick.indexOf(code) < 0){ var rest = t.quick.filter(function(c){ return c !== "auto"; }); t.quick = (k === "src" ? ["auto"] : []).concat([code], rest).slice(0, t.max); }
+    }
+    put("src", newSrc); put("dst", newDst); saveTabs(); renderTabs("src"); renderTabs("dst");
+    if (translated){ $("src").value = translated; onSrcChange(true); } else translate();
+  };
+
   /* ---------- 複製 ---------- */
+  var ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function copyQuiet(text){
+    try{ navigator.clipboard.writeText(text); }
+    catch(e){ var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  }
   async function copy(text, btn){
     if (!text) return;
     try{ await navigator.clipboard.writeText(text); }
     catch(e){ var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
-    var old = btn.textContent; btn.textContent = "已複製"; setTimeout(function(){ btn.textContent = old; }, 1200);
+    var old = btn.innerHTML; btn.innerHTML = ICON_OK + "<span>已複製</span>"; btn.classList.add("done");
+    setTimeout(function(){ btn.innerHTML = old; btn.classList.remove("done"); }, 1200);
   }
   $("copySrc").onclick = function(){ copy($("src").value, this); };
   $("copyDst").onclick = function(){ copy($("out").classList.contains("empty") ? "" : $("out").textContent, this); };

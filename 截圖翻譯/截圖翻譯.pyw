@@ -37,7 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.3.2"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.4.0"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
