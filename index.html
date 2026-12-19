@@ -399,9 +399,10 @@
 </div>
 <div id="toast" class="toast hide"></div>
 
-<footer>圖示資料來源：<a href="https://iconify.design" target="_blank">Iconify</a>（20 萬+ 開源圖示）· 本工具於瀏覽器本機完成去背與匯出</footer>
+<footer>圖示資料來源：<a href="https://iconify.design" target="_blank">Iconify</a>（20 萬+ 開源圖示）· 本工具於瀏覽器本機完成去背與匯出 · 版本 <span id="ver">1.3.0</span></footer>
 
 <script>
+const APP_VERSION = "1.3.0";   // 與頁尾 #ver、CHANGELOG.md 最新一筆必須一致（python 版本檢查.py 會核對）
 const API = 'https://api.iconify.design';
 
 /* ---------- 中文 → 英文關鍵字對照 ---------- */
