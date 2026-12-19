@@ -287,11 +287,14 @@ footer a{color:var(--accent)}
   /* ---------- 文字辨識 ---------- */
   function prepCanvas(x, y, w, h){
     var scale = w < 1100 ? Math.min(3, 1100 / w) : 1;
+    var dw = Math.max(1, Math.round(w * scale)), dh = Math.max(1, Math.round(h * scale));
+    // 四周補白邊：框選貼著文字邊緣時，邊緣的字（例如最後一行）才不會被辨識引擎漏掉
+    var pad = Math.max(40, Math.round(Math.min(dw, dh) * 0.08));
     var c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    c.width = dw + pad * 2; c.height = dh + pad * 2;
     var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(srcCanvas, x, y, w, h, 0, 0, c.width, c.height);
+    g.drawImage(srcCanvas, x, y, w, h, pad, pad, dw, dh);
     return c;
   }
   async function getWorker(lang){
@@ -307,9 +310,17 @@ footer a{color:var(--accent)}
     workerLang = lang; return worker;
   }
   var CJK = "\\u3000-\\u303f\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af\\uff00-\\uffef";
+  // 中文旁的半形標點轉全形（辨識引擎與備援翻譯常輸出半形）
+  var FW = {",":"，", ";":"；", ":":"：", "!":"！", "?":"？", ".":"。", ")":"）"};
+  function fullwidth(t){
+    return t.replace(new RegExp("([" + CJK + "])[°˚º]", "g"), "$1。")
+            .replace(new RegExp("([" + CJK + "])([,;:!?.)])", "g"), function(m, a, b){ return a + FW[b]; })
+            .replace(new RegExp("\\((?=[" + CJK + "])", "g"), "（");
+  }
   function cleanText(t){
     t = t.replace(/\r/g, "").replace(new RegExp("([" + CJK + "])[ \\t]+", "g"), "$1")
          .replace(new RegExp("[ \\t]+(?=[" + CJK + "])", "g"), "");
+    t = fullwidth(t);
     if ($("merge").checked){
       t = t.replace(/\n{2,}/g, "\u0000").replace(new RegExp("([" + CJK + "])\\n(?=[" + CJK + "])", "g"), "$1")
            .replace(/\n/g, " ").replace(/\u0000/g, "\n\n");
@@ -383,6 +394,7 @@ footer a{color:var(--accent)}
       }
     }
     if (my !== seq) return;
+    if (tl.indexOf("zh") === 0) r.text = fullwidth(r.text);
     out.textContent = r.text; out.className = "out"; $("engine").textContent = "引擎：" + engine;
     $("srcInfo").textContent = "偵測語言：" + (NAMES[r.lang] || r.lang || "—");
   }
