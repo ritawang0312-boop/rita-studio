@@ -37,7 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.3.0"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.3.1"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
@@ -158,10 +158,74 @@ def prepare_image(img):
     return img
 
 
+OCR_NOTE = ""  # 最近一次辨識的提醒（例如底部可能有文字沒讀到），由介面顯示在狀態列
+
+
+def _chars(lines):
+    return sum(len(re.sub(r"\s", "", l[3])) for l in lines)
+
+
+def _resized(img, s, limit):
+    w, h = max(1, int(img.width * s)), max(1, int(img.height * s))
+    return img.resize((w, h), Image.LANCZOS) if max(w, h) <= limit else None
+
+
+def _has_ink_below(img, y):
+    """y 以下是否還有和背景不同的內容（用來判斷最後一行是否被漏掉）。"""
+    from PIL import ImageChops
+    g = img.convert("L")
+    diff = ImageChops.difference(g, Image.new("L", g.size, g.getpixel((0, 0)))).point(lambda v: 255 if v > 60 else 0)
+    return diff.crop((0, max(0, int(y)), g.width, g.height)).getbbox() is not None
+
+
+def _ocr_complete(img, lang_tag):
+    """Windows 內建辨識會隨機漏掉行（尤其是只有一兩個字的最後一行）：
+    ①同一張圖用幾種縮放各辨識一次，取字數最多的；②底部還有墨跡卻沒讀到，就單獨補辨識底部。
+    回傳 (行清單, 是否仍疑似漏掉底部文字)。"""
+    from winrt.windows.media.ocr import OcrEngine
+    limit = OcrEngine.max_image_dimension
+    best_img, best = img, asyncio.run(_ocr_async(img, lang_tag))
+    if not best:
+        return best, False
+    mh = sorted(b - t for t, b, _, _ in best)[len(best) // 2] or 1
+    for target in (20, 30, 45):
+        s = target / mh
+        if not 0.2 < s < 4 or abs(s - 1) < 0.15:
+            continue
+        cand_img = _resized(img, s, limit)
+        if cand_img is None:
+            continue
+        cand = asyncio.run(_ocr_async(cand_img, lang_tag))
+        if _chars(cand) > _chars(best):
+            best_img, best = cand_img, cand
+    best.sort(key=lambda l: (l[0], l[2]))
+    mh = sorted(b - t for t, b, _, _ in best)[len(best) // 2] or 1
+    last_top, last_bottom = best[-1][0], best[-1][1]
+    if not _has_ink_below(best_img, last_bottom + mh * 0.3):
+        return best, False
+    strip = best_img.crop((0, max(0, int(last_top - mh * 0.3)), best_img.width, best_img.height))
+    tail = []
+    for s in (1, 0.6, 1.6, 0.4):
+        sim = _resized(pad_image(strip), s, limit)
+        if sim is None:
+            continue
+        got = asyncio.run(_ocr_async(sim, lang_tag))
+        got.sort(key=lambda l: (l[0], l[2]))
+        if len(got) >= 2 and _chars(got[1:]) > _chars(tail):
+            tail = got[1:]  # 第一行是帶進來當前後文的最後一行，不重複收
+    top = last_bottom + mh * 0.2
+    for _, _, left, text in tail:
+        best.append((top, top + mh, left, text))
+        top += mh * 1.2
+    return best, not tail
+
+
 def run_ocr(img, lang_tag):
     """回傳辨識文字；段落之間以空行分隔。"""
+    global OCR_NOTE
     img = prepare_image(img)
-    lines = asyncio.run(_ocr_async(img, lang_tag))
+    lines, suspect = _ocr_complete(img, lang_tag)
+    OCR_NOTE = "底部可能還有文字沒讀到：請連同上一行再框一次，或直接在原文補字。" if suspect else ""
     if not lines:
         return ""
     lines.sort(key=lambda l: (l[0], l[2]))
@@ -1331,7 +1395,9 @@ class App:
         self.detected_name = CODE_TO_NAME.get(detected, detected)
         auto = self.src_var.get() == "自動偵測" and detected
         self.detect_lbl.configure(text=f"偵測為：{self.detected_name}" if auto else "")
-        if self.autocopy_var.get() and self.current_img is not None:
+        if OCR_NOTE and self.current_img is not None:
+            self.status.set("⚠ " + OCR_NOTE)
+        elif self.autocopy_var.get() and self.current_img is not None:
             self.status.set(f"完成，原文已複製。按 {HOTKEY_TEXT} 可再次截圖。")
         else:
             self.status.set(f"完成。按 {HOTKEY_TEXT} 可再次截圖。")
