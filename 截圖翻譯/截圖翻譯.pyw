@@ -37,7 +37,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageGrab, ImageTk
 
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.4.3"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.4.4"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 FROZEN = getattr(sys, "frozen", False)  # 打包成 exe 時為 True
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))  # 圖示等資源
 # exe 版設定存 %APPDATA%\截圖翻譯（單檔 exe 每次解壓到暫存資料夾，不能存在程式旁）
@@ -234,6 +234,67 @@ def _has_ink_below(img, y):
     return diff.crop((0, max(0, int(y)), g.width, g.height)).getbbox() is not None
 
 
+def _tail_by_join(img, lines, mh, lang_tag):
+    """Windows 內建辨識常漏掉「單獨成行的短尾行」（例如「間。」）。
+    做法：把最後一行最右邊的幾個字剪下來，和被漏掉的尾行緊接拼成同一行再辨識，引擎就讀得出來；
+    再把拼進去的前幾個字（已知內容）去掉。成功回傳一行 (top, bottom, left, text)，否則回傳 None。"""
+    try:
+        import numpy as np
+        a = np.asarray(img.convert("L"), dtype=np.float32)
+        bg_gray = float(np.median(a))  # 整張圖大部分是背景；不用四邊判斷（邊緣常有黑邊）
+        ink = np.abs(a - bg_gray) > 55
+        ink[:, ink.mean(axis=0) > 0.6] = False  # 去掉整條直線（表格線、邊框）
+        last_top, last_bottom, _, last_text = lines[-1]
+        y0 = int(last_bottom + mh * 0.1)
+        if y0 >= a.shape[0] - 2:
+            return None
+        ys, xs = np.nonzero(ink[y0:])
+        if ys.size < 20:
+            return None
+        ty0, ty1, tx0, tx1 = y0 + int(ys.min()), y0 + int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+        row_cols = np.nonzero(ink[max(0, int(last_top)):int(last_bottom)].any(axis=0))[0]
+        if row_cols.size == 0:
+            return None
+        right = int(row_cols.max()) + 1
+        carrier = img.crop((max(0, right - int(mh * 3.2)), max(0, int(last_top)), min(img.width, right + 2), int(last_bottom)))
+        tail = img.crop((max(0, tx0 - 4), max(0, ty0 - 4), min(img.width, tx1 + 4), min(img.height, ty1 + 4)))
+        bg = tuple(int(v) for v in np.median(np.asarray(img.convert("RGBA")), axis=(0, 1)))
+        pad = max(24, int(mh * 0.6))
+        gap = max(2, int(mh * 0.05))
+        h = max(carrier.height, tail.height)
+        comp = Image.new("RGBA", (carrier.width + gap + tail.width + pad * 2, h + pad * 2), bg)
+        comp.paste(carrier, (pad, pad + (h - carrier.height) // 2))
+        comp.paste(tail, (pad + carrier.width + gap, pad + (h - tail.height) // 2))
+        got = asyncio.run(_ocr_async(comp, lang_tag))
+        if not got:
+            return None
+        res = "".join(l[3] for l in sorted(got, key=lambda l: l[2])).replace(" ", "")
+        known = last_text.replace(" ", "")
+        for k in range(min(len(known), 8), 0, -1):  # 去掉拼進去的前幾個字
+            if res.startswith(known[-k:]):
+                res = res[k:]
+                break
+        else:
+            res = res[max(0, int(round(carrier.width / max(1, mh)))):]
+        if not res.strip():
+            return None
+        return (last_bottom + mh * 0.2, last_bottom + mh * 1.2, float(tx0), res)
+    except Exception:
+        return None
+
+
+# 常見的形近字混淆（內建辨識常把「間」讀成「問」）：只修明確的詞組，避免誤改真正的「問」
+_CONFUSABLE = [("時問", "時間"), ("空問", "空間"), ("期問", "期間"), ("中問", "中間"), ("夾問", "夾間"), ("區問", "區間"),
+               ("房問", "房間"), ("夜問", "夜間"), ("瞬問", "瞬間"), ("晚問", "晚間"), ("世問", "世間"),
+               ("問隔", "間隔"), ("問接", "間接"), ("問斷", "間斷"), ("問諜", "間諜"), ("問距", "間距"), ("問歇", "間歇")]
+
+
+def fix_confusables(t):
+    for wrong, right in _CONFUSABLE:
+        t = t.replace(wrong, right)
+    return t
+
+
 def _ocr_complete(img, lang_tag):
     """Windows 內建辨識會隨機漏掉行（尤其是只有一兩個字的最後一行）：
     ①同一張圖用幾種縮放各辨識一次，取字數最多的；②底部還有墨跡卻沒讀到，就單獨補辨識底部。
@@ -258,6 +319,10 @@ def _ocr_complete(img, lang_tag):
     mh = sorted(b - t for t, b, _, _ in best)[len(best) // 2] or 1
     last_top, last_bottom = best[-1][0], best[-1][1]
     if not _has_ink_below(best_img, last_bottom + mh * 0.3):
+        return best, False
+    joined = _tail_by_join(best_img, best, mh, lang_tag)
+    if joined:
+        best.append(joined)
         return best, False
     strip = best_img.crop((0, max(0, int(last_top - mh * 0.3)), best_img.width, best_img.height))
     tail = []
@@ -306,7 +371,7 @@ def run_ocr(img, lang_tag):
             out.append("")
         out.append(text)
         prev_bottom = bottom
-    return "\n".join(out)
+    return fix_confusables("\n".join(out))
 
 
 def merge_paragraphs(text):

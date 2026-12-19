@@ -42,7 +42,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageGrab,
 
 IS_MAC = sys.platform == "darwin"
 APP_TITLE = "截圖翻譯"
-APP_VERSION = "1.4.3"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
+APP_VERSION = "1.4.4"  # 改程式必須同步改 CHANGELOG.md，並執行 版本檢查.py
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = (os.path.expanduser("~/Library/Application Support/截圖翻譯") if IS_MAC
             else os.path.join(RES_DIR, ".preview_data"))  # 非 Mac 只用來預覽版面
