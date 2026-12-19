@@ -87,15 +87,22 @@ h1 .g svg{position:absolute; left:-4px; right:-8px; bottom:-10px; width:calc(100
 .go-main{background:#ebebff; color:#5b4ff0} .go-img{background:#fff0e4; color:#f07828} .go-paste{background:#dcf7eb; color:#10a876}
 .act:hover .go{color:#fff} .act:hover .go-main{background:var(--grad)} .act:hover .go-img{background:#f07828} .act:hover .go-paste{background:#10a876}
 
-/* 框選區 */
-#stageCard{display:none; margin-bottom:26px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow-card)}
-.stagebar{display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px; color:var(--sub); font-size:13.5px}
-.stage{position:relative; max-height:62vh; overflow:auto; border-radius:12px; background:var(--card-alt); border:1px solid var(--line); touch-action:none; user-select:none}
-.stage .inner{position:relative; width:100%; cursor:crosshair; line-height:0}
-.stage canvas{width:100%; height:auto; display:block}
-.sel{position:absolute; border:2px solid var(--accent); background:rgba(91,79,240,.15); box-shadow:0 0 0 9999px rgba(10,10,30,.35); display:none; pointer-events:none}
-.btn{border:1px solid var(--line); background:var(--card-alt); border-radius:10px; padding:6px 14px; font-size:13.5px; color:var(--ink); cursor:pointer}
-.btn:hover{border-color:var(--hover-ring)}
+/* 框選層（與桌面版相同：整個畫面壓暗、框內維持原亮度、頂部深色提示膠囊、左上角標示寬×高） */
+#overlay{display:none; position:fixed; inset:0; z-index:100; background:rgba(14,14,28,.88); flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:70px 24px 24px}
+#overlay.on{display:flex}
+.hintpill{position:absolute; top:18px; left:50%; transform:translateX(-50%); background:#202124; color:#fff; font-weight:700; font-size:14px; padding:9px 20px; border-radius:999px; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.35); max-width:calc(100vw - 32px); overflow:hidden; text-overflow:ellipsis}
+.stage{display:flex; align-items:center; justify-content:center; min-height:0; touch-action:none; user-select:none}
+.stage .inner{position:relative; display:inline-block; line-height:0; cursor:crosshair; overflow:hidden; border-radius:6px}
+.stage canvas{display:block; max-width:calc(100vw - 48px); max-height:calc(100vh - 170px); width:auto; height:auto}
+.stage .inner.idle::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,.45); pointer-events:none}
+.sel{position:absolute; border:2px solid #6d60ff; box-shadow:0 0 0 9999px rgba(0,0,0,.45); display:none; pointer-events:none}
+.sel .dim{position:absolute; left:0; top:0; background:#6d60ff; color:#fff; font-size:12px; line-height:1; padding:5px 8px; border-radius:0 0 6px 0; white-space:nowrap}
+.ovbtns{display:flex; gap:10px}
+/* 縮圖列（桌面版：縮圖最大 180×64，右邊顯示尺寸與「點縮圖可放大檢視」） */
+.thumbbar{display:none; align-items:center; gap:14px; padding:12px 24px 0}
+.thumbbar.on{display:flex}
+.thumbbar img{max-width:180px; max-height:64px; border:1px solid var(--line); border-radius:8px; cursor:zoom-in; background:#fff}
+.thumbbar .tinfo{font-size:12.5px; color:var(--hint); white-space:pre-line; line-height:1.5}
 
 /* Section heading */
 .sechead{display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 2px 14px}
@@ -203,14 +210,6 @@ footer a{color:var(--accent)}
   </section>
   <input type="file" id="file" accept="image/*" hidden>
 
-  <section id="stageCard" aria-label="框選範圍">
-    <div class="stagebar">
-      <span id="stageHint">在圖片上拖曳，框出要辨識的文字（放開滑鼠就會辨識）</span>
-      <span><button class="btn" id="wholeBtn" type="button">辨識整張</button> <button class="btn" id="closeBtn" type="button">關閉圖片</button></span>
-    </div>
-    <div class="stage" id="stage"><div class="inner" id="inner"><canvas id="view"></canvas><div class="sel" id="sel"></div></div></div>
-  </section>
-
   <div class="sechead">
     <div class="l">
       <svg viewBox="0 0 20 20"><rect x="1" y="1" width="8" height="8" rx="2.4" fill="url(#gb)"/><rect x="11" y="1" width="8" height="8" rx="2.4" fill="url(#gb)" opacity=".85"/><rect x="1" y="11" width="8" height="8" rx="2.4" fill="url(#gb)" opacity=".85"/><rect x="11" y="11" width="8" height="8" rx="2.4" fill="url(#gb)" opacity=".7"/></svg>
@@ -222,6 +221,7 @@ footer a{color:var(--accent)}
   <section class="panes">
     <div class="card" id="srcCard">
       <div class="tabs" id="srcTabs" role="tablist" aria-label="原文語言"></div>
+      <div class="thumbbar" id="thumbBar"><img id="thumb" alt="目前的圖片縮圖" title="點一下放大並重新框選"><div class="tinfo" id="tinfo"></div></div>
       <textarea id="src" placeholder="按 Ctrl / ⌘ + V 貼上圖片，或用上方三個按鈕取得圖片。&#10;也可以直接在這裡輸入文字。" aria-label="原文"></textarea>
       <div class="foot">
         <span><span id="srcInfo"></span> <span id="srcCount"></span></span>
@@ -276,8 +276,14 @@ footer a{color:var(--accent)}
   <footer>
     圖片只在你的瀏覽器內處理，不會上傳；只有辨識出的文字會送到翻譯服務（優先 Google 翻譯，不可用時改用 MyMemory）。<br>
     文字辨識使用 Tesseract.js，第一次辨識某個語言時要下載語言資料（約數 MB），之後會快取。「截圖辨識」需要電腦版 Chrome／Edge／Firefox／Safari；手機請用貼上或開啟圖片。<br>
-    版本 <span id="ver">1.4.0</span>｜桌面版（快捷鍵截圖、離線辨識）：<a href="https://github.com/ritawang0312-boop/rita-studio/tree/main/%E6%88%AA%E5%9C%96%E7%BF%BB%E8%AD%AF" target="_blank" rel="noopener">原始碼與說明</a>
+    版本 <span id="ver">1.4.1</span>｜桌面版（快捷鍵截圖、離線辨識）：<a href="https://github.com/ritawang0312-boop/rita-studio/tree/main/%E6%88%AA%E5%9C%96%E7%BF%BB%E8%AD%AF" target="_blank" rel="noopener">原始碼與說明</a>
   </footer>
+</div>
+
+<div id="overlay" role="dialog" aria-label="框選要辨識的文字">
+  <div class="hintpill">拖曳框選要辨識的文字　·　Esc 或右鍵取消</div>
+  <div class="stage" id="stage"><div class="inner idle" id="inner"><canvas id="view"></canvas><div class="sel" id="sel"><span class="dim" id="dim"></span></div></div></div>
+  <div class="ovbtns"><button class="pill" id="wholeBtn" type="button">辨識整張</button><button class="pill" id="closeBtn" type="button">取消</button></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -367,20 +373,34 @@ footer a{color:var(--accent)}
   renderTabs("src"); renderTabs("dst");
 
   /* ---------- 取得圖片 ---------- */
-  function showImage(drawFn, w, h){
+  // mode: "select"＝截取螢幕後開框選層（桌面版的框選）；"whole"＝開啟／貼上圖片後直接辨識整張（桌面版同樣做法）
+  function showImage(drawFn, w, h, mode){
     srcCanvas.width = w; srcCanvas.height = h;
     drawFn(srcCanvas.getContext("2d"));
     view.width = w; view.height = h;
     view.getContext("2d").drawImage(srcCanvas, 0, 0);
-    $("stageCard").style.display = "block";
-    sel.style.display = "none";
-    $("stageCard").scrollIntoView({behavior:"smooth", block:"nearest"});
-    setStatus("圖片已載入：拖曳框出要辨識的文字，或按「辨識整張」。");
+    var t = document.createElement("canvas"), s = Math.min(180 / w, 64 / h, 1);
+    t.width = Math.max(1, Math.round(w * s)); t.height = Math.max(1, Math.round(h * s));
+    t.getContext("2d").drawImage(srcCanvas, 0, 0, t.width, t.height);
+    $("thumb").src = t.toDataURL("image/png");
+    $("tinfo").textContent = w + " × " + h + " px\n點縮圖可放大檢視並重新框選";
+    $("thumbBar").classList.add("on");
+    if (mode === "select") openOverlay();
+    else { setStatus("圖片已載入，辨識整張中…"); recognize(0, 0, w, h); }
   }
-  function loadBlob(blob){
+  function openOverlay(){
+    inner.classList.add("idle"); sel.style.display = "none";
+    $("overlay").classList.add("on");
+    setStatus("拖曳框選要辨識的文字（放開滑鼠就會辨識）。");
+  }
+  function closeOverlay(){ $("overlay").classList.remove("on"); }
+  $("thumb").onclick = openOverlay;
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeOverlay(); });
+  $("overlay").addEventListener("contextmenu", function(e){ e.preventDefault(); closeOverlay(); });
+  function loadBlob(blob, mode){
     var url = URL.createObjectURL(blob), img = new Image();
     img.onload = function(){
-      showImage(function(c){ c.drawImage(img, 0, 0); }, img.naturalWidth, img.naturalHeight);
+      showImage(function(c){ c.drawImage(img, 0, 0); }, img.naturalWidth, img.naturalHeight, mode || "whole");
       URL.revokeObjectURL(url);
     };
     img.onerror = function(){ setStatus("這個檔案無法當成圖片開啟。", "err"); URL.revokeObjectURL(url); };
@@ -398,7 +418,7 @@ footer a{color:var(--accent)}
       await v.play();
       await new Promise(function(r){ setTimeout(r, 350); });
       var w = v.videoWidth, h = v.videoHeight;
-      showImage(function(c){ c.drawImage(v, 0, 0, w, h); }, w, h);
+      showImage(function(c){ c.drawImage(v, 0, 0, w, h); }, w, h, "select");
       stream.getTracks().forEach(function(t){ t.stop(); });
     }catch(e){
       setStatus(e && e.name === "NotAllowedError" ? "已取消截取螢幕。" : "截取螢幕失敗：" + (e && e.message || e), "err");
@@ -430,7 +450,7 @@ footer a{color:var(--accent)}
     var f = e.dataTransfer && e.dataTransfer.files[0];
     if (f && f.type.indexOf("image/") === 0) loadBlob(f);
   });
-  $("closeBtn").onclick = function(){ $("stageCard").style.display = "none"; };
+  $("closeBtn").onclick = closeOverlay;
 
   /* ---------- 框選 ---------- */
   var drag = null;
@@ -442,7 +462,7 @@ footer a{color:var(--accent)}
     if (busy) return;
     inner.setPointerCapture(e.pointerId);
     var p = pt(e); drag = {x0: p.x, y0: p.y, x1: p.x, y1: p.y, w: p.w, h: p.h};
-    sel.style.display = "none";
+    sel.style.display = "none"; inner.classList.remove("idle");
   });
   inner.addEventListener("pointermove", function(e){
     if (!drag) return;
@@ -451,6 +471,7 @@ footer a{color:var(--accent)}
     sel.style.display = "block";
     sel.style.left = x + "px"; sel.style.top = y + "px";
     sel.style.width = Math.abs(drag.x1 - drag.x0) + "px"; sel.style.height = Math.abs(drag.y1 - drag.y0) + "px";
+    $("dim").textContent = Math.round(Math.abs(drag.x1 - drag.x0) * srcCanvas.width / drag.w) + " × " + Math.round(Math.abs(drag.y1 - drag.y0) * srcCanvas.height / drag.h);
   });
   inner.addEventListener("pointerup", function(){
     if (!drag) return;
@@ -458,10 +479,10 @@ footer a{color:var(--accent)}
     var sx = srcCanvas.width / d.w, sy = srcCanvas.height / d.h;
     var x = Math.min(d.x0, d.x1) * sx, y = Math.min(d.y0, d.y1) * sy;
     var w = Math.abs(d.x1 - d.x0) * sx, h = Math.abs(d.y1 - d.y0) * sy;
-    if (w < 8 || h < 8){ sel.style.display = "none"; return; }
-    recognize(x, y, w, h);
+    if (w < 8 || h < 8){ sel.style.display = "none"; inner.classList.add("idle"); return; }
+    closeOverlay(); recognize(x, y, w, h);
   });
-  $("wholeBtn").onclick = function(){ sel.style.display = "none"; recognize(0, 0, srcCanvas.width, srcCanvas.height); };
+  $("wholeBtn").onclick = function(){ closeOverlay(); recognize(0, 0, srcCanvas.width, srcCanvas.height); };
 
   /* ---------- 文字辨識 ---------- */
   function prepCanvas(x, y, w, h){
