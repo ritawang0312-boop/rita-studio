@@ -58,6 +58,7 @@
     font-size:13px;cursor:pointer;color:var(--muted);transition:.14s;user-select:none;font-weight:500}
   .chip:hover{border-color:var(--ink);color:var(--ink)}
   .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chip iconify-icon{vertical-align:-2px;margin-right:3px}
   .src{padding:8px 32px 8px 15px;border:1px solid var(--line);background:var(--bg);border-radius:999px;
     font-size:13px;color:var(--ink);cursor:pointer;outline:none;font-weight:500;margin-left:auto;transition:.14s;
     appearance:none;-webkit-appearance:none;
@@ -170,6 +171,46 @@
     cursor:pointer;color:var(--ink);font-weight:600;transition:.12s;display:inline-flex;align-items:center;gap:4px}
   .mini:hover{border-color:var(--ink);background:var(--soft)}
 
+
+  /* 快速主題卡 */
+  .topics{border:1px solid var(--line);border-radius:16px;padding:14px 16px 16px;margin-bottom:18px;background:var(--bg)}
+  .ttabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+  .ttab{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid transparent;border-radius:10px;
+    background:transparent;color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:.14s}
+  .ttab iconify-icon{font-size:16px}
+  .ttab:hover{background:var(--soft);color:var(--ink)}
+  .ttab.active{background:var(--ink);color:#fff}
+  .tchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;animation:fadeUp .25s ease}
+  .tchips button{border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:9px 6px;border-radius:10px;
+    font-size:13px;cursor:pointer;transition:.14s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tchips button:hover{background:var(--ink);color:#fff;border-color:var(--ink);transform:translateY(-1px)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* 空狀態動態插圖（unDraw 裝置插圖 + CSS 動畫） */
+  .hero{width:min(420px,100%);height:auto;display:block;margin:12px auto 0;overflow:visible}
+  .hero .udev{animation:bob 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .hero .uperson{animation:sway 5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+  .hero .ubar{transform-box:fill-box;transform-origin:bottom;animation:grow 2.8s ease-in-out infinite}
+  .hero .ub1{animation-delay:-.6s}.hero .ub2{animation-delay:-1.2s}.hero .ub3{animation-delay:-1.8s}
+  .hero .udonut{animation:donut 3.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  @keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+  @keyframes grow{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1)}}
+  @keyframes donut{0%{stroke-dashoffset:214}60%,100%{stroke-dashoffset:60}}
+  @media (prefers-reduced-motion:reduce){.hero *{animation:none!important}.hero .udonut{stroke-dashoffset:60}}
+  .state .hint{font-size:15px;color:var(--ink);font-weight:600}
+  .state .hint small{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);font-weight:400}
+
+  /* 場景插圖 */
+  .grid.scene{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .grid.scene .cell{aspect-ratio:4/3;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+  .grid.scene .cell:hover{box-shadow:0 8px 22px rgba(10,10,10,.1);transform:translateY(-2px);background:#fff}
+  .grid.scene .cell.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+  .grid.scene .cell img{width:100%;height:100%;object-fit:contain;display:block}
+  .grid.scene .cell .nm{position:absolute;left:10px;right:10px;bottom:6px;font-size:11px;background:rgba(255,255,255,.9);border-radius:6px;padding:2px 6px}
+  .more{display:block;margin:18px auto 4px}
+  .preview.scene svg{width:92%;height:auto;max-height:190px}
+
   /* Toast */
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);z-index:80;
     background:var(--ink);color:#fff;padding:11px 18px;border-radius:11px;font-size:13px;font-weight:500;
@@ -203,6 +244,8 @@
       <span class="chip active" data-style="solid">實心填滿</span>
       <span class="chip" data-style="color">彩色</span>
       <span class="chip" data-style="3d">3D／插畫</span>
+      <span class="chip" data-style="scene"><iconify-icon icon="ph:image-square-fill"></iconify-icon> 場景插圖</span>
+      <span class="chip" data-style="anim"><iconify-icon icon="line-md:loading-twotone-loop"></iconify-icon> 動態圖示</span>
       <select class="src" id="source" title="指定圖示庫來源">
         <option value="all">全部來源</option>
         <optgroup label="線條／一般">
@@ -232,20 +275,9 @@
       </select>
     </div>
 
-    <div class="suggest" id="suggest">
-      <small>熱門：</small>
-    </div>
-
-    <div class="suggest" id="suggestPM" style="margin-top:-8px">
-      <small>專案管理：</small>
-    </div>
-
-    <div class="suggest" id="suggestAI" style="margin-top:-8px">
-      <small>AI・數據：</small>
-    </div>
-
-    <div class="suggest" id="suggestBiz" style="margin-top:-8px">
-      <small>商務・金融・資安：</small>
+    <div class="topics">
+      <div class="ttabs" id="ttabs"></div>
+      <div class="tchips" id="tchips"></div>
     </div>
 
     <div id="batchBar" class="panel hide" style="padding:11px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -262,8 +294,8 @@
       <div class="count hide" id="count"></div>
       <div id="grid" class="grid hide"></div>
       <div id="state" class="state">
-        <iconify-icon icon="ph:shapes-duotone"></iconify-icon>
-        <div>輸入關鍵字開始搜尋<br><small>支援中文：地球、愛心、星星、購物車、設定…</small></div>
+        <svg class="hero" viewBox="0 0 920.1 412" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="--primary-svg-color:#2A9D8F"><!-- 插圖來源：unDraw（MIT 授權），改為內嵌並加動畫 --><path d="M576.47229,654.02393H772.06284c7.72143,0,7.73422-12,0-12H576.47229c-7.72143,0-7.73422,12,0,12Z" fill="#e6e6e6" transform="translate(-139.94562 -244.02393)"/><path d="M1059.17526,655.6871H140.82474a.87912.87912,0,1,1,0-1.75823h918.35052a.87912.87912,0,1,1,0,1.75823Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><g class="udev"><path d="M523.66535,393.25494H328.73176a7.77658,7.77658,0,0,0-7.76706,7.76724v38.72531C330.68844,439.97637,337,448,338.5294,457.74056v35.10668h.73832a.44433.44433,0,0,1,.44307.443v18.6806a.44433.44433,0,0,1-.44307.443h-.73832V625.32342c0,2.48077-.02488,7.00673-.02488,7.00673H523.66535a7.77669,7.77669,0,0,0,7.76723-7.76719V401.02218A7.77674,7.77674,0,0,0,523.66535,393.25494Z" fill="var(--primary-svg-color)" transform="translate(-139.94562 -244.02393)"/><path d="M885.84519,265.83414V477.73451H544.91447V384.43929a15.9929,15.9929,0,0,0-15.97754-15.97744H464.998V265.83414Z" fill="var(--primary-svg-color)" transform="translate(-139.94562 -244.02393)"/><path d="M906.895,507.60731H545.29517v-1.47665H905.4183V256.57552a11.08751,11.08751,0,0,0-11.07494-11.07494H452.0844a11.08751,11.08751,0,0,0-11.07493,11.07494V367.50509h-1.47666V256.57552a12.56574,12.56574,0,0,1,12.55159-12.55159h442.259A12.56573,12.56573,0,0,1,906.895,256.57552Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M872.63242,552.64537H545.29517v-1.47666H872.63242A32.82279,32.82279,0,0,0,905.4183,518.383V507.60731H545.29517v-1.47665H906.895V518.383A34.30125,34.30125,0,0,1,872.63242,552.64537Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M775.48478,625.00174c-18.24788-17.52212-30.252-40.38444-34.11085-72.35637H606.8847c-1.36825,29.91173-13.296,52.34479-34.8127,72.2775l-2.27343.07914c22.19931-20.11831,34.42669-42.71583,35.641-73.12453l.0283-.70877h137.2192l.07607.65289c3.78995,32.51355,16.04535,55.52328,34.74289,73.06176Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M528.58,655.54815H321.40678v-1.47666H528.58a15.995,15.995,0,0,0,15.97681-15.97682V384.77831A15.99478,15.99478,0,0,0,528.58,368.8015H321.40678a15.99476,15.99476,0,0,0-15.97672,15.97681v54.66734H303.9534V384.77831a17.47323,17.47323,0,0,1,17.45338-17.45347H528.58a17.47324,17.47324,0,0,1,17.45347,17.45347V638.09467A17.47325,17.47325,0,0,1,528.58,655.54815Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M424.99336,386.00664A5.00664,5.00664,0,1,1,430,380.99986,5.01247,5.01247,0,0,1,424.99336,386.00664Zm0-8.856a3.84938,3.84938,0,1,0,3.84938,3.84924A3.85374,3.85374,0,0,0,424.99336,377.15062Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M424.99336,649.88845a6.38845,6.38845,0,1,1,6.38846-6.38863A6.39589,6.39589,0,0,1,424.99336,649.88845Zm0-11.30025a4.9118,4.9118,0,1,0,4.9118,4.91162A4.91736,4.91736,0,0,0,424.99336,638.5882Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M319.32627,655.97607h-68.58A19.49526,19.49526,0,0,1,231.273,636.50265V458.91871a19.49517,19.49517,0,0,1,19.47315-19.47306h68.58022a19.49512,19.49512,0,0,1,19.47315,19.47306v31.7795a1.923,1.923,0,0,1,1.18167,1.77228l-.00009,20.67825a1.92291,1.92291,0,0,1-1.18158,1.77228V636.503A19.49531,19.49531,0,0,1,319.32627,655.97607ZM250.74614,440.9223a18.017,18.017,0,0,0-17.9965,17.99641V636.50265a18.017,18.017,0,0,0,17.99659,17.99677h68.58A18.01708,18.01708,0,0,0,337.32285,636.503V513.59181h.73833a.44357.44357,0,0,0,.44325-.44307l.00009-20.67825a.444.444,0,0,0-.44334-.44343h-.73833V458.91871a18.017,18.017,0,0,0-17.99649-17.99641Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M320.08225,445.05807h-8.952a6.64707,6.64707,0,0,1-6.15429,9.1575H265.68732a6.64709,6.64709,0,0,1-6.15429-9.15752h-8.36116a13.991,13.991,0,0,0-13.991,13.99095V636.37252a13.991,13.991,0,0,0,13.991,13.991h68.9104a13.991,13.991,0,0,0,13.991-13.991h0V459.049A13.991,13.991,0,0,0,320.08225,445.05807Z" fill="var(--primary-svg-color)" transform="translate(-139.94562 -244.02393)"/><path d="M775.94091,655.27308H571.42365a15.50491,15.50491,0,1,1,0-31.00981H775.94091a15.50491,15.50491,0,0,1,0,31.00981ZM571.42365,625.73992a14.02825,14.02825,0,0,0,0,28.0565H775.94091a14.02825,14.02825,0,0,0,0-28.0565Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><g transform="translate(-139.94562 -244.02393)" class="uscreen"><rect x="580" y="285" width="90" height="10" rx="5" fill="#fff"/><rect x="580" y="303" width="56" height="7" rx="3.5" fill="#fff" opacity=".55"/><g transform="translate(0 100)"><rect class="ubar ub0" x="580" y="300" width="22" height="60" rx="5" fill="#fff"/><rect class="ubar ub1" x="614" y="265" width="22" height="95" rx="5" fill="#fff"/><rect class="ubar ub2" x="648" y="315" width="22" height="45" rx="5" fill="#fff"/><rect class="ubar ub3" x="682" y="280" width="22" height="80" rx="5" fill="#fff"/></g><circle cx="790" cy="400" r="34" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="14"/><circle class="udonut" cx="790" cy="400" r="34" fill="none" stroke="#fff" stroke-width="14" stroke-dasharray="214" stroke-dashoffset="214" transform="rotate(-90 790 400)"/></g></g><g class="uperson"><polygon fill="#ffb8b8" points="784.495 293.196 790.223 305.172 839.14 288.778 830.686 271.103 784.495 293.196"/><path d="M907.50437,547.25409h41.721a0,0,0,0,1,0,0v16.1195a0,0,0,0,1,0,0H922.39123a14.88686,14.88686,0,0,1-14.88686-14.88686v-1.23264A0,0,0,0,1,907.50437,547.25409Z" fill="#2f2e41" transform="translate(688.03055 1388.39573) rotate(-115.5616)"/><polygon fill="#ffb8b8" points="772.964 400.141 786.231 399.693 786.789 348.049 771.237 348.967 772.964 400.141"/><path d="M910.19853,639.76179h41.721a0,0,0,0,1,0,0v16.1195a0,0,0,0,1,0,0H925.08538a14.88686,14.88686,0,0,1-14.88686-14.88686v-1.23264A0,0,0,0,1,910.19853,639.76179Z" fill="#2f2e41" transform="translate(1722.17248 1051.61914) rotate(180)"/><path d="M914.00089,636.40674a4.974,4.974,0,0,1-4.83032-3.78613c-7.26782-29.20118-34.31128-176.333-10.397-205.23l.20849-.252.31641-.08008c1.67895-.4248,33.325-10.22265,51.8938,5.0708l.21728.17872,10.33423,29.915,27.85864,41.3545a20.40321,20.40321,0,0,1-6.033,28.65381l-36.58227,23.08544a5.00875,5.00875,0,0,1-5.75293-.40527,5.06054,5.06054,0,0,1-1.50025-2.0918l-7.688-19.21972a5.02952,5.02952,0,0,1,2.40649-6.3291l17.1394-8.56983a3.67422,3.67422,0,0,0,1.83008-2.5039,2.95853,2.95853,0,0,0-1.029-2.543l-19.89575-17.15137a2.99979,2.99979,0,0,0-4.95654,2.38525l4.93212,130.20264a5.00239,5.00239,0,0,1-4.21679,5.12793L914.8,636.34326A5.04875,5.04875,0,0,1,914.00089,636.40674Z" fill="#2f2e41" transform="translate(-139.94562 -244.02393)"/><path d="M948.32194,437.43652q-.1692,0-.3396-.01269l-49.616-3.67529a4.49311,4.49311,0,0,1-3.91406-5.97022A47.09244,47.09244,0,0,0,895.52823,400.46c-3.23169-12.7417-3.30786-36.4331-3.06591-49.4209a8.75319,8.75319,0,0,1,8.28125-8.522l.00024-.01758,1,.01221c8.08252.11328,22.91553.68994,35.05322,3.21533a18.38913,18.38913,0,0,1,14.65918,17.69971c.2749,12.0581.31543,28.37939-1.053,37.65722-1.15429,7.82715.978,22.8584,2.35157,31.12159a4.49779,4.49779,0,0,1-4.43286,5.23095Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M966.03451,484.73417a10.02474,10.02474,0,0,1-3.81052-14.892L939.3082,371.02393H956.633l20.22438,96.87052a10.07912,10.07912,0,0,1-10.82286,16.83972Z" fill="#ffb8b8" transform="translate(-139.94562 -244.02393)"/><path d="M857.50412,381.72872l27.43545-25.95245,10.33581,14.47014L869.43585,392.9852,903.323,419.89553c.24477-.01653.48853-.03722.73784-.03722a10.85257,10.85257,0,1,1-10.74561,12.296l-.107.107-35.2694-30.56682A13.47074,13.47074,0,0,1,857.50412,381.72872Z" fill="#ffb8b8" transform="translate(-139.94562 -244.02393)"/><path d="M941.1337,377.3559a4.47022,4.47022,0,0,1-4.05249-2.55371,52.813,52.813,0,0,1-4.46777-14.57031c-1.18994-8.24414,4.54248-13.14844,10.37207-14.2168,5.67065-1.03955,12.57764,1.45361,14.34326,9.38281a20.4515,20.4515,0,0,1,.34229,2.03223c.70678,6.01074,1.37207,10.68555,1.97729,13.89551a4.49484,4.49484,0,0,1-4.19849,5.32031l-14.08618.7041Q941.24833,377.35591,941.1337,377.3559Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><circle cx="781.54395" cy="59.98149" fill="#2f2e41" r="30"/><circle cx="781.72505" cy="67.76889" fill="#ffb8b8" r="24.56103"/><path d="M878.07755,365.40288a4.47023,4.47023,0,0,1-1.26223-4.62071,52.813,52.813,0,0,1,6.55053-13.76029c4.69282-6.88181,12.23248-6.62434,17.25206-3.47326,4.88294,3.06494,8.2905,9.56962,4.23488,16.6082a20.45263,20.45263,0,0,1-1.12072,1.72948c-3.54,4.90884-6.20806,8.80474-7.93065,11.58013a4.49483,4.49483,0,0,1-6.68988,1.08563l-10.86048-8.99812Q878.16205,365.48032,878.07755,365.40288Z" fill="#3f3d56" transform="translate(-139.94562 -244.02393)"/><path d="M915.66229,277.21285c-6.03677-3.602-7.34375-12.57182-3.74723-18.61186s10.86483-9.19077,17.89148-9.39843c10.037-.29663,19.7303,4.70092,26.75606,11.875s11.66158,16.35735,15.19438,25.75674,6.06848,19.148,9.54978,28.5666c1.78642,4.8331,3.98607,9.79571,8.07262,12.93423s10.58267,3.70466,14.0761-.083c-.01315,6.0611-4.6599,11.57084-10.42318,13.44744s-12.28286.45949-17.33524-2.88871c-8.76483-5.80843-12.99675-16.41134-15.41565-26.64409s-3.61026-20.9553-8.47365-30.27773c-2.015-3.86257-4.77616-7.53174-8.66146-9.50262s-9.06133-1.84146-12.18669,1.19368c-1.44761,1.40582-2.385,3.32275-4.02776,4.49463a8.04651,8.04651,0,0,1-7.03634.73265,23.801,23.801,0,0,1-6.36213-3.59" fill="#2f2e41" transform="translate(-139.94562 -244.02393)"/><path d="M896.02042,295.19761a29.38292,29.38292,0,0,0,42.12117,5.2576c2.3848-1.94028,4.5998-4.61419,4.45022-7.68494-.15322-3.14529-2.72407-5.61565-5.349-7.35527a34.48446,34.48446,0,0,0-23.40409-5.3776c-4.675.62823-9.36382,2.33216-12.67459,5.69216s-4.96042,8.58574-3.25265,12.98281" fill="#2f2e41" transform="translate(-139.94562 -244.02393)"/></g></svg>
+        <div class="hint">輸入關鍵字開始搜尋<small>支援中文：地球、愛心、星星、購物車、設定…（查不到會自動翻譯）</small></div>
       </div>
     </div>
   </div>
@@ -527,6 +559,7 @@ let isMono = true, isStroke = false;
 
 const $ = s=>document.querySelector(s);
 const grid=$('#grid'), state=$('#state'), countEl=$('#count');
+const EMPTY_HTML=state.innerHTML;
 
 /* ---------- 搜尋 ---------- */
 const CJK=/[㐀-鿿぀-ヿ]/;       // 中日韓字元
@@ -568,18 +601,100 @@ async function resolveQuery(input){
 function effectivePrefixes(){
   if(curSource!=='all') return curSource;
   if(curStyle==='3d') return ILLUSTRATION_PREFIXES.join(',');
+  if(curStyle==='anim') return ANIM_PREFIXES.join(',');
   if(curStyle==='color') return COLOR_PREFIXES.join(',');
   return '';
 }
 
+const UD_NAMES = "3d-modeling a-better-world a-day-at-the-park a-day-off a-moment-to-relax a-whole-year about-me about-us-page absorbed-in abstract accept-request accept-tasks access-account access-denied account active-options active-support activity-tracker add-color add-content add-document add-file add-files add-friends add-information add-notes add-post add-tasks add-to-cart add-user address adjustments advanced-customization adventure adventure-map agree agreement air-support aircraft alert algolia alien-science all-the-data among-nature amusement-park analysis analytics analyze android animating annotation anonymous-feedback apartment-rent app-data app-installation app-wireframe appreciate-it appreciation approve apps around-the-world arrived art art-lover art-museum art-thinking articles artificial-intelligence artist ask-me-anything asset-selection astronaut at-home at-the-park at-work attached-file audio-conversation audio-player augmented-reality authentication autumn awards awesome baby back-home balloons barbecue barber barista basketball be-the-hero beach-day bear-market beer beer-celebration before-dawn begin-chat best-place bibliophile bike-ride biking birthday-cake birthday-girl bitcoin bitcoin-p2p blank-canvas blog-post blogging blooming body-text book-lover book-reading booked booking bookmarks books bookshelves both-sides brainstorming breakfast breaking-barriers broadcast browser-stats browsing browsing-online buddies buffer bug-fixing build-wireframe build-your-home building building-blocks building-websites bus-stop business-analytics business-chat business-deal business-decisions business-man business-plan business-shop businessman businesswoman button-style buy-house by-the-road cabin calculator calendar calling camera campfire camping cancel candidate car-repair card-postal career-development career-progress cat celebrating celebration certificate certification character-drawing charts chasing-love chat chat-bot chatting check-boxes checking-boxes checklist chef children chilling choice choose choosing-house chore-list christmas-mode christmas-stocking circles circuit circuit-board city-driver city-girl city-life clean-up click-here close-tab cloud-docs cloud-files cloud-hosting cloud-sync cms co-workers co-working code-inspection code-review code-thinking code-typing coding coffee coffee-break coffee-time coffee-with-friends cohort-analysis collab collaborating collaboration collaborators collecting collection color-palette color-schemes coming-home community complete-design complete-task completed completed-steps completed-tasks completing compose-music composition conceptual-idea conference conference-call conference-speaker confidential-letter confirm confirmation confirmed connected connected-world connecting-teams connection contact-us container-ship contemplating content content-creator content-structure content-team contract contrast control-panel conversation convert cookie-love cooking coolness counting-stars country-side couple couple-love create creation creation-process creative-draft creative-experiment creative-process creative-team creative-thinking creative-woman creativity credit-card credit-card-payment credit-card-payments crypto-flowers crypto-portfolio current-location customer-survey dark-alley dark-analytics dark-mode dashboard data data-extraction data-input data-points data-processing data-report data-reports data-trends date-night date-picker decide deconstructed decorate-christmas-tree deliveries delivery delivery-address delivery-truck departing design-community design-components design-data design-feedback design-inspiration design-notes design-objectives design-process design-sprint design-stats design-team design-thinking design-tools designer designer-girl designer-life designer-mindset destination destinations detailed-analysis detailed-examination detailed-information details dev-focus dev-productivity develop-app developer-activity development devices diary diet different-love digital-currency digital-nomad directions discount discoverable doctor doctors documents dog dog-walking doll-play domain-names done done-checking donut-love download drag dream-world dreamer drink-coffee drone-delivery drone-race drone-surveillance dropdown-menu dua-lipa duplicate eating-together eco-conscious edit-photo editable education educator eiffel-tower election-day electric-car electricity elements email-campaign email-capture emails empty empty-cart empty-street energizer engineering-team enter envelope environment environmental-study escaping ether ethereum events everyday-design everyday-life everywhere-together exams exciting-news expecting experience-design experts explore exploring export-files factory fall fall-is-coming family fans faq farm-girl fashion-blogging fashion-photoshoot fast fast-loading fatherhood features-overview feedback feeling-blue feeling-happy feeling-of-joy feeling-proud female-avatar festivities file-analysis file-bundle file-manager file-searching file-sync file-synchronization files-sent filing-system fill-forms fill-in filter finance financial-data fingerprint fingerprint-login finish-line fireworks firmware fish-bowl fishing fitness-stats fitness-tracker fitting-piece fitting-pieces fixing-bugs flagged floating flowers flutter-dev flying-drone focus folder folder-files follow-me-drone followers following font for-review for-sale forgot-password forming-ideas forms freelancer fresh-notification friends friends-online friendship frozen-figure fun-moments functions futuristic-interface game-day game-world gaming gardening gatsbyjs gdpr genius getting-coffee gift gift-box gift-card gifts girls-just-wanna-have-fun goal goals going-offline going-up golden-gate-bridge golf gone-shopping good-doggy good-team google-docs grades graduation grand-slam grandma gravitas greek-freak grid-design group-chat group-hangout group-selfie group-video growing growth-analytics growth-chart growth-curve hacker-mind hacker-mindset halloween hamburger hang-out happy-2019 happy-2021 happy-announcement happy-birthday happy-feeling happy-music happy-new-year happy-news happy-women-day having-fun healthy-habit healthy-lifestyle healthy-options heartbroken heatmap heavy-box hello helpful-sign hey-by-basecamp high-five hiking hire hiring hologram home-cinema home-run home-screen home-settings hooked horror-movie hot-beverage house-searching houses i-can-fly ice-cream icon-design icons ideas ideas-flow ideation image-focus image-folder image-options image-post image-upload image-viewer images imagination in-love in-no-time in-progress in-real-life in-sync in-the-office in-the-pool in-thought inbox inbox-cleanup indoor-bike influencer information-tab informed-decision injured innovative insert insert-block inspection inspiration instant-analysis instant-information instant-support instruction-manual intense-feeling interior-design internet-on-the-go interview into-the-night invest investing investment investment-data investor-update invite japan javascript-frameworks jewelry job-hunt job-offers jogging join journey joyride judge junior-soccer just-browsing just-saying key-points knowledge landing-page landscape-mode landscape-photographer laravel-and-vue late-at-night launch-day launching learning learning-sketching letter light-the-fire lightbulb-moment lighthouse like-dislike link-shortener listening live-collaboration live-photo living load-more loading location-review location-search location-tracking logic login logistics logo-design lost love love-is-in-the-air love-it loving-it loving-story mail mail-sent mailbox maintenance make-it-rain maker-launch makeup-artist making-art male-avatar manage-chats map map-dark marilyn marketing master-plan mathematics media-player medical-care medical-research medicine meditating meditation meet-the-team meeting mello memory-storage mention message-sent messages messaging messaging-app messaging-fun messenger metrics mic-drop millennial-girl mind-map mindfulness mint-tea miro missed-chances mobile mobile-analytics mobile-app mobile-application mobile-apps mobile-browsers mobile-development mobile-devices mobile-encryption mobile-feed mobile-images mobile-inbox mobile-interface mobile-life mobile-login mobile-marketing mobile-messages mobile-pay mobile-payments mobile-photos mobile-posts mobile-prototyping mobile-search mobile-testing mobile-user mobile-ux mobile-web mobile-wireframe modern-art modern-design modern-life modern-professional modern-woman moment-to-remember moments monitor monster-artist moonlight more-music mornings motherhood movie-night moving moving-forward multitasking music my-answer my-app my-code-snippets my-current-location my-documents my-feed my-files my-location my-notifications my-password my-personal-files my-universe nakamoto nature nature-benefits nature-fun nature-on-screen navigation navigator neighbors netflix new-decade new-entries new-ideas new-message new-notifications new-year-2021 new-year-2022 new-year-2023 news newsletter newspaper next-option next-tasks nextjs night-calls ninja no-data not-found note-list notebook noted notes notify nuxt-js observations off-road office-snack omega on-the-office on-the-way onboarding online online-ad online-art online-article online-articles online-banking online-calendar online-chat online-collaboration online-connection online-cv online-dating online-discussion online-everywhere online-friends online-gallery online-groceries online-information online-learning online-media online-message online-messaging online-organizer online-page online-party online-payments online-popularity online-posts online-reading online-resume online-shopping online-stats online-test online-transactions online-video online-wishes online-world open-source opened opened-tabs opinion optimize-image options order-a-car order-confirmed order-delivered order-ride ordinary-day organize-photos organize-resume organized-content organizing-projects os-upgrade our-neighborhood our-solution outdoor-adventure outdoor-party outdoors outer-space package-arrived page-not-found pair-programming palette pancakes party partying passing-by pay-online payments pedestrian-crossing pen-tool pending-approval people people-search percentages performance-overview personal-data personal-documents personal-email personal-file personal-finance personal-goals personal-info personal-information personal-notebook personal-notes personal-opinions personal-settings personal-site personal-text personal-trainer personal-training personal-website personalization pet-adoption phone-call photo photo-album photo-session photo-sharing photocopy photograph photos pic-profile picture pie-chart pie-graph pilates pitching pizza-sharing placeholders plain-credit-card plans play-time playful-cat playing-cards playing-fetch playing-golf playlist pleasant-surprise podcast podcast-audience polaroid popular portfolio portfolio-feedback portfolio-update portfolio-website positive-attitude post post-online posting-photo posts powerful predictive-analytics preferences preferences-popup preparation presentation press-play pride printing-invoices prioritise private-data problem-solving process processing processing-thoughts product-explainer product-hunt product-iteration product-photography product-teardown product-tour professional-card professor profile profile-data profile-details profile-image profile-pic programmer programming progress-data progress-indicator progress-overview progress-tracking progressive-app project-complete project-completed project-feedback project-team projections prototyping-process proud-coder proud-self public-discussion publish-article publish-post pull-request pumpkin pure-love push-notifications qa-engineers quality-time questions quick-chat quiet-town quitting-time quiz raining random-thoughts react reading reading-book reading-list reading-time ready-for-waves real-time-analytics real-time-collaboration real-time-sync receipt recording redesign-feedback referral refreshing refreshing-beverage regain-focus relaunch-day relaxation relaxing-at-home relaxing-walk reminder reminders remote-design-team remote-meeting remote-team remotely report researching respond responsive responsiveness result resume resume-folder revenue review reviewed-docs reviews ride-a-bicycle ride-till-i-can-no-more right-direction right-places rising road-sign road-to-knowledge robotics romantic-getaway runner-start running-wild safe santa-claus santa-visit save-to-bookmarks savings schedule schedule-meeting science scientist scooter screen-time scrum-board sculpting search search-app search-engines searching season-change secure-files secure-login secure-server security security-on segment segment-analysis segmentation select select-house select-option select-player selected-options selecting selecting-team selection selfie selfie-time send-gift sentiment-analysis server server-cluster server-down server-push server-status services set-preferences settings settings-tab setup setup-analytics setup-wizard share share-link share-online share-opinion shared-goals shared-workspace sharing-articles sharing-knowledge shopping shopping-app shopping-bags short-bio showing-support sign-in sign-up signal-searching site-content site-stats skateboard skateboarding slider small-town smart-home smart-resize smartwatch smiley-face snap-the-moment snow-fun snow-games snow-globe snowman social-bio social-dashboard social-distancing social-expert social-friends social-girl social-growth social-ideas social-influencer social-interaction social-life social-media social-networking social-notifications social-serenity social-share social-sharing social-strategy social-thinking social-tree social-update social-user software-engineer solution-mindset sorting-thoughts source-code special-event specs speech-to-text speed-test split-testing spooky-self spread-love spreadsheet spreadsheets stability-ball stand-out starlink starry-window stars start-building startled startup-life static-assets static-website statistic-chart statistics status-update staying-in step-to-the-sun stepping-up steps stock-prices stranded-traveler street-food stripe-payments studying subscribe subscriber subscriptions suburbs subway success-factors successful-purchase summer sunlight sunny-day super-thank-you super-woman superhero surfer surveillance survey sweet-home swipe swipe-options swipe-profiles switches sync sync-files synchronize tabs tailwind-css take-out-boxes taken taking-notes taking-selfie target task task-list tasks tasting teacher teaching team team-chat team-collaboration team-goals team-page team-spirit team-up team-work teamwork teddy-bear term-sheet terms text-field text-files texting the-search the-world-is-mine things-to-say thought-process thoughts through-the-desert through-the-park through-the-window throw-away throw-down time-management timeline to-do to-do-list to-the-moon to-the-stars together tourist-map towing town toy-car track-and-field transfer-files transfer-money travel-booking travel-mode travel-plans travel-together travelers traveling treasure tree-swing trends trendy-interface trip true-friends true-love tutorial-video tweetstorm two-factor-authentication typewriter typing unboxing under-construction undraw-1000 unexpected-friends unicorn unlock up-to-date update updated updated-resume updates upgrade upload upload-image uploading upvote urban-design usability-testing user-flow vault verified version-control video-call video-files video-game-night video-influencer video-streaming video-upload videographer virtual-assistant virtual-reality visionary-technology visual-data visualization voice-assistant voice-control voice-interface void voting vr-chat wait-in-line waiting-for-you walk-dreaming walk-in-the-city walking-around walking-in-rain walking-outside walking-together wall-post wallet wandering-mind warning wash-hands watch-application weather weather-app weather-notification web-browsing web-developer web-development web-devices web-search web-shopping website-builder website-setup wedding welcome welcome-cats welcoming well-done wilderness wind-turbine window-shopping windows windy-day wine-tasting winners winter-activities winter-designer winter-magic winter-road winter-skating winter-walk wireframing wishes wishlist with-love woman women-day word-of-mouth wordpress work-chat work-from-anywhere work-in-progress work-time work-together working working-from-anywhere working-late working-out working-remotely workout world writer xmas-snowman xmas-surprise yacht year-2022 yoga young-and-happy youtube-tutorial zoom-in".split(' ');
+const UD_CDN = 'https://cdn.jsdelivr.net/gh/balazser/undraw-svg-collection@main/svgs/';
+const udCache = {};          // name -> svg 文字
+let isScene = false, sceneList = [], sceneShown = 0;
+const SCENE_PAGE = 24;
+
+const SCENE_SYN={device:'mobile app responsive laptop desktop tablet phone web screen',phone:'mobile app message',computer:'laptop desktop web code',
+  team:'meeting teamwork collaboration group people',project:'task plan kanban progress goals',data:'analytics chart dashboard statistics database',
+  security:'secure authentication password encryption privacy protection',finance:'investment money payment bank savings stock wallet',fund:'investment portfolio savings growth stock',
+  ai:'robot machine learning data brain',cloud:'server upload storage sync',chart:'analytics statistics bar graph growth',report:'document statistics analysis presentation',
+  user:'profile account people avatar',login:'authentication password secure access',design:'creative wireframe ui prototype',code:'developer programming web',
+  search:'explore find research',setting:'settings preferences tools',notification:'alert message reminder',customer:'service support people feedback',
+  work:'office business meeting remote',idea:'brainstorm creative lightbulb thinking'};
+function sceneMatch(q){
+  q = q.toLowerCase().trim();
+  let words = q.split(/[\s\-_,]+/).filter(w=>w.length>1).map(w=>w.replace(/s$/,''));
+  words = [...new Set(words.concat(...words.map(w=>(SCENE_SYN[w]||'').split(' ').filter(Boolean))))];
+  const score = n=>{
+    if(n === q.replace(/\s+/g,'-')) return 100;
+    if(n.includes(q.replace(/\s+/g,'-'))) return 60;
+    let sc = 0; const parts = n.split('-');
+    words.forEach(w=>{ if(parts.some(p=>p===w||p===w+'s')) sc+=30; else if(n.includes(w)) sc+=12; });
+    return sc;
+  };
+  return UD_NAMES.map(n=>[n,score(n)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+async function udText(name){
+  if(udCache[name]) return udCache[name];
+  const r = await fetch(UD_CDN+name+'.svg'); const t = await r.text();
+  return udCache[name] = t;
+}
+function udColored(t, color){ return t.split('var(--primary-svg-color)').join(color); }
+function udDataUri(t){ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(udColored(t, $('#color').value)); }
+
+async function doSceneSearch(input){
+  const {q,info} = await resolveQuery(input);
+  lastInfo = info;
+  grid.classList.add('hide'); countEl.classList.add('hide'); state.classList.remove('hide');
+  state.innerHTML = '<div class="spinner"></div><div>搜尋場景插圖「'+input+'」…</div>';
+  sceneList = sceneMatch(q || input);
+  if(!sceneList.length){
+    state.innerHTML = '<iconify-icon icon="ph:smiley-sad-duotone"></iconify-icon><div>找不到「'+input+'」的場景插圖<br><small>試試其他關鍵字，或用英文搜尋（如 mobile、team、security）</small></div>';
+    return;
+  }
+  sceneShown = 0; grid.innerHTML = '';
+  state.classList.add('hide'); grid.classList.remove('hide'); countEl.classList.remove('hide');
+  showMoreScenes();
+}
+function showMoreScenes(){
+  const batchNames = sceneList.slice(sceneShown, sceneShown+SCENE_PAGE); sceneShown += batchNames.length;
+  countEl.textContent = `${lastInfo?lastInfo+'　·　':''}共 ${sceneList.length} 張場景插圖（unDraw · MIT 授權），點選即可換色下載`;
+  const old = grid.parentNode.querySelector('.more'); if(old) old.remove();
+  batchNames.forEach(n=>{
+    const c = document.createElement('div'); c.className='cell'+(selected==='undraw:'+n?' sel':''); c.dataset.icon='undraw:'+n; c.title=n;
+    c.innerHTML = '<img alt="'+n+'" loading="lazy"><span class="nm">'+n.replace(/-/g,' ')+'</span>';
+    c.onclick = ()=>selectScene(n);
+    grid.appendChild(c);
+    udText(n).then(t=>{ c.querySelector('img').src = udDataUri(t); }).catch(()=>{ c.querySelector('.nm').style.opacity=1; });
+  });
+  if(sceneShown < sceneList.length){
+    const b = document.createElement('button'); b.className='btn more'; b.textContent='載入更多（還有 '+(sceneList.length-sceneShown)+' 張）';
+    b.onclick = showMoreScenes; grid.after(b);
+  }
+}
+function recolorScenes(){ grid.querySelectorAll('.cell img').forEach(img=>{ const n=img.closest('.cell').dataset.icon.slice(7); if(udCache[n]) img.src=udDataUri(udCache[n]); }); }
+async function selectScene(name){
+  selected = 'undraw:'+name; isScene = true;
+  grid.querySelectorAll('.cell').forEach(c=>c.classList.toggle('sel',c.dataset.icon===selected));
+  $('#selName').textContent = '已選：場景插圖 '+name;
+  const pv=$('#preview'); pv.classList.add('scene'); pv.innerHTML='<div class="empty">載入中…</div>';
+  try{ originalSVG = (await udText(name)).split('var(--primary-svg-color)').join('currentColor'); }
+  catch(e){ pv.innerHTML='<div class="empty">插圖載入失敗</div>'; return; }
+  isMono = true; isStroke = false;
+  $('#monoCtrls').classList.remove('hide'); $('#colorNote').classList.add('hide');
+  $('#stroke').disabled = true; $('#dlPng').disabled=false; $('#dlJpg').disabled=false;
+  $('#dlAnimRow').classList.add('hide'); $('#animNote').classList.add('hide');
+  updatePreview();
+}
+
+const ANIM_PREFIXES=['line-md','svg-spinners','meteocons','eos-icons']; // 內建動畫的圖示庫（SMIL／CSS 動畫）
 let timer=null;
 $('#q').addEventListener('input', e=>{ clearTimeout(timer); timer=setTimeout(()=>doSearch(e.target.value),320); });
 
 async function doSearch(input){
+  if(curStyle==='scene') return doSceneSearch(input);
   const {q,info} = await resolveQuery(input);
   lastInfo=info;
   if(!q){ allIcons=[]; state.classList.remove('hide'); grid.classList.add('hide'); countEl.classList.add('hide');
-    state.innerHTML='<iconify-icon icon="ph:shapes-duotone"></iconify-icon><div>輸入關鍵字開始搜尋<br><small>支援中文：地球、愛心、星星、購物車、設定…（查不到會自動翻譯）</small></div>'; return; }
+    state.innerHTML=EMPTY_HTML; return; }
   grid.classList.add('hide'); countEl.classList.add('hide'); state.classList.remove('hide');
   state.innerHTML='<div class="spinner"></div><div>搜尋「'+input+'」…</div>';
   try{
@@ -589,7 +704,7 @@ async function doSearch(input){
     let r=await fetch(url); let data=await r.json();
     allIcons=data.icons||[];
     // 若限定來源/分類後抓不到，退而搜全部
-    if(!allIcons.length && pf){
+    if(!allIcons.length && pf && curStyle!=='anim'){
       r=await fetch(`${API}/search?query=${encodeURIComponent(q)}&limit=200`); data=await r.json();
       allIcons=data.icons||[];
     }
@@ -605,7 +720,8 @@ async function doSearch(input){
 
 function render(){
   let list = allIcons;
-  if(curStyle!=='all') list = allIcons.filter(f=>classify(f)===curStyle);
+  if(curStyle==='anim') list = allIcons.filter(f=>ANIM_PREFIXES.includes(f.slice(0,f.indexOf(':'))));
+  else if(curStyle!=='all') list = allIcons.filter(f=>classify(f)===curStyle);
   if(!list.length){
     grid.classList.add('hide'); countEl.classList.add('hide'); state.classList.remove('hide');
     state.innerHTML='<iconify-icon icon="ph:funnel-duotone"></iconify-icon><div>此風格下沒有結果<br><small>切換到「全部」看看</small></div>';
@@ -632,7 +748,9 @@ $('#styleChips').addEventListener('click',e=>{
   chip.classList.add('active'); curStyle=chip.dataset.style;
   // 3D／彩色會改變要抓的來源 → 重新搜尋；其餘直接前端篩選
   const v=$('#q').value.trim();
-  if(v && (curStyle==='3d'||curStyle==='color')) doSearch(v); else render();
+  grid.classList.toggle('scene',curStyle==='scene'); const mb=grid.parentNode.querySelector('.more'); if(mb) mb.remove();
+  if(curStyle==='scene'){ const w=v||'裝置'; $('#q').value=w; doSearch(w); }
+  else if(v && (curStyle==='3d'||curStyle==='color'||curStyle==='anim')) doSearch(v); else if(!v && curStyle==='anim'){ $('#q').value='愛心'; doSearch('愛心'); } else render();
 });
 
 $('#source').addEventListener('change',e=>{
@@ -641,22 +759,26 @@ $('#source').addEventListener('change',e=>{
   if(v) doSearch(v); else render();
 });
 
-/* 熱門關鍵字 */
-HOT.forEach(w=>{ const b=document.createElement('button'); b.textContent=w;
-  b.onclick=()=>{ $('#q').value=w; doSearch(w); }; $('#suggest').appendChild(b); });
-
-/* 主題快捷列 */
-function fillSuggest(sel, words){
-  const box=$(sel);
-  words.forEach(w=>{ const b=document.createElement('button'); b.textContent=w;
+/* 快速主題（分頁式） */
+const TOPICS=[
+  {name:'熱門',icon:'ph:fire-fill',words:HOT},
+  {name:'專案管理',icon:'ph:kanban-fill',words:['系統','設定','快速登入','登出','選擇','專案','任務','儀表板','甘特圖','看板','流程','審核','權限','角色','版本','報告','提醒','日誌']},
+  {name:'AI・數據',icon:'ph:brain-fill',words:['人工智慧','機器學習','演算法','模型','自動化','預測','洞察','數據分析','視覺化','指標','趨勢分析','監測','即時數據']},
+  {name:'商務・金融・資安',icon:'ph:shield-check-fill',words:['基金','投資組合','績效','報酬','資產配置','市場','客戶','營收','資安','合規','加密','認證','風控','架構','整合','效能']}
+];
+function showTopic(i){
+  $('#ttabs').querySelectorAll('.ttab').forEach((t,k)=>t.classList.toggle('active',k===i));
+  const box=$('#tchips'); box.innerHTML='';
+  TOPICS[i].words.forEach(w=>{ const b=document.createElement('button'); b.textContent=w; b.title=w;
     b.onclick=()=>{ $('#q').value=w; doSearch(w); }; box.appendChild(b); });
 }
-fillSuggest('#suggestPM', ['系統','設定','快速登入','登出','選擇','專案','任務','儀表板','甘特圖','看板','流程','審核','權限','角色','版本','報告','提醒','日誌']);
-fillSuggest('#suggestAI', ['人工智慧','機器學習','演算法','模型','自動化','預測','洞察','數據分析','視覺化','指標','趨勢分析','監測','即時數據']);
-fillSuggest('#suggestBiz', ['基金','投資組合','績效','報酬','資產配置','市場','客戶','營收','資安','合規','加密','認證','風控','架構','整合','效能']);
+TOPICS.forEach((t,i)=>{ const b=document.createElement('button'); b.className='ttab';
+  b.innerHTML='<iconify-icon icon="'+t.icon+'"></iconify-icon>'+t.name; b.onclick=()=>showTopic(i); $('#ttabs').appendChild(b); });
+showTopic(0);
 
 /* ---------- 選取圖示 → 載入原始 SVG ---------- */
 async function selectIcon(full){
+  isScene=false; $('#preview').classList.remove('scene');
   selected=full;
   grid.querySelectorAll('.cell').forEach(c=>c.classList.toggle('sel',c.dataset.icon===full));
   $('#selName').textContent='已選：'+full;
@@ -709,7 +831,8 @@ function makeSVG(svgStr, forExport, size, keepAnim){
     const w=svg.getAttribute('width')||24,h=svg.getAttribute('height')||24;
     svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
   }
-  if(forExport){ svg.setAttribute('width',size); svg.setAttribute('height',size); }
+  if(forExport){ svg.setAttribute('width',size);
+    const vb=svg.getAttribute('viewBox').split(/[\s,]+/).map(Number); svg.setAttribute('height',(isScene&&vb[2]&&vb[3])?Math.round(size*vb[3]/vb[2]):size); }
   else { svg.setAttribute('width','100%'); svg.setAttribute('height','100%'); }
 
   if(stroke){
@@ -735,12 +858,13 @@ async function rasterize(svgStr, format, size){
   const url=URL.createObjectURL(blob);
   const img=new Image();
   await new Promise((res,rej)=>{ img.onload=res; img.onerror=rej; img.src=url; });
-  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=size;
+  const ph=Math.round(size*(img.naturalHeight||size)/(img.naturalWidth||size));
+  const canvas=document.createElement('canvas'); canvas.width=size; canvas.height=ph;
   const ctx=canvas.getContext('2d');
   const bg=bgFor(format);
-  if(bg){ ctx.fillStyle=bg; ctx.fillRect(0,0,size,size); }
+  if(bg){ ctx.fillStyle=bg; ctx.fillRect(0,0,size,ph); }
   const pad=size*parseFloat($('#pad').value);
-  ctx.drawImage(img,pad,pad,size-pad*2,size-pad*2);
+  ctx.drawImage(img,pad,pad,size-pad*2,ph-pad*2);
   URL.revokeObjectURL(url);
   const mime=format==='jpg'?'image/jpeg':'image/png';
   return await new Promise(res=>canvas.toBlob(res,mime,0.92));
@@ -767,6 +891,7 @@ function addSwatch(c){
 function flashSwatches(){ const b=$('#swatches'); b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); }
 function setColor(hex){
   hex=hex.toUpperCase();
+  if(typeof recolorScenes==='function' && curStyle==='scene') setTimeout(recolorScenes,0);
   $('#color').value=hex; $('#hex').value=hex;
   $('#swatches').querySelectorAll('.sw').forEach(s=>s.classList.toggle('active',s.dataset.c===hex));
   updatePreview();
